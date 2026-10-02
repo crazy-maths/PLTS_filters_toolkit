@@ -178,6 +178,26 @@ echo "2. Execute: python app.py"
 echo "===================================================="
 ```
 
+#### MacOs (pip)
+
+Run the following command to install the required libraries:
+
+```bash
+python3 -m venv .venv
+
+source .venv/bin/activate
+
+python3 -m pip install --upgrade pip
+
+python3 -m pip install PyQt6 networkx matplotlib
+```
+
+Navigate to the project directory and execute the main application script:
+
+```bash
+python3 app.py
+```
+
 #### If the previous steps failed to install PyQt6, follow the instructions in:
 
 [Link to PythonGUIs website](https://www.pythonguis.com/pyqt6/)
