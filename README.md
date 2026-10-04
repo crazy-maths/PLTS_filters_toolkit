@@ -204,5 +204,5 @@ python3 app.py
 
 ## Contact
 
-Created by [Rodrigo Alves](rodrigoalves@ua.pt), [Juliana Cunha](juliana.cunha@ua.pt), [Alexandre Madeira](madeira@ua.pt)
+Created by [Rodrigo Alves](mailto:rodrigoalves@ua.pt), [Juliana Cunha](mailto:juliana.cunha@ua.pt), [Alexandre Madeira](mailto:madeira@ua.pt)
 Feel free to reach out with questions or suggestions.
