@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "frames": [
+    {
+      "name": "Game",
+      "description": "Frame of model 'Game' (migrated from v1).",
+      "signature": "Game",
+      "twist_structure": "Nine",
+      "states": [
+        {"name": "start", "short": "start"},
+        {"name": "Winner1", "short": "win1"},
+        {"name": "int1", "short": "int1"},
+        {"name": "int2", "short": "int2"},
+        {"name": "Winner2", "short": "win2"}
+      ],
+      "initial_state": "start",
+      "transitions": [
+        ["challenge", "int1", "int2", ["1", "1/2"]],
+        ["heads", "start", "int1", ["1/2", "1/2"]],
+        ["heads", "int2", "Winner1", ["1", "0"]],
+        ["pass", "int1", "Winner1", ["1/2", "1/2"]],
+        ["tails", "start", "Winner2", ["1/2", "1/2"]],
+        ["tails", "int2", "Winner2", ["1", "0"]]
+      ]
+    },
+    {
+      "name": "Robot",
+      "description": "Frame of model 'Robot' (migrated from v1).",
+      "signature": "Robot",
+      "twist_structure": "Nine",
+      "states": [
+        {"name": "v3", "short": "v3"},
+        {"name": "v2", "short": "v2"},
+        {"name": "v1", "short": "v1"},
+        {"name": "v4", "short": "v4"}
+      ],
+      "initial_state": "v1",
+      "transitions": [
+        ["move", "v2", "v1", ["1", "0"]],
+        ["move", "v2", "v4", ["1/2", "0"]],
+        ["move", "v1", "v2", ["1", "0"]],
+        ["move", "v1", "v3", ["1", "1"]],
+        ["move", "v4", "v2", ["1/2", "0"]],
+        ["move", "v4", "v3", ["1/2", "1"]]
+      ]
+    },
+    {
+      "name": "PLTS Paper",
+      "description": "Frame of model 'PLTS Paper' (migrated from v1).",
+      "signature": "PLTS Paper",
+      "twist_structure": "Four",
+      "states": [
+        {"name": "s2", "short": "s2"},
+        {"name": "s0", "short": "s0"},
+        {"name": "s1", "short": "s1"}
+      ],
+      "initial_state": "s0",
+      "transitions": [
+        ["a", "s2", "s0", ["0", "0"]],
+        ["a", "s0", "s1", ["1", "1"]],
+        ["a", "s1", "s2", ["1", "0"]]
+      ]
+    },
+    {
+      "name": "Options Trading",
+      "description": "Frame of model 'Options Trading' (migrated from v1).",
+      "signature": "Options Trading",
+      "twist_structure": "Nine",
+      "states": [
+        {"name": "s_L_ITM", "short": "L_ITM"},
+        {"name": "s_L_OTM", "short": "L_OTM"},
+        {"name": "s_H_ITM", "short": "H_ITM"},
+        {"name": "s_L_ATM", "short": "L_ATM"},
+        {"name": "s_H_OTM", "short": "H_OTM"},
+        {"name": "s_H_ATM", "short": "H_ATM"}
+      ],
+      "initial_state": "s_H_ATM",
+      "transitions": [
+        ["price_down", "s_L_ITM", "s_L_ATM", ["1", "0"]],
+        ["price_down", "s_L_ATM", "s_L_OTM", ["1/2", "1/2"]],
+        ["price_up", "s_H_OTM", "s_H_ATM", ["1", "0"]],
+        ["price_up", "s_H_ATM", "s_H_ITM", ["1", "1/2"]],
+        ["time_pass", "s_H_ITM", "s_L_ITM", ["1", "1"]],
+        ["time_pass", "s_H_OTM", "s_L_OTM", ["1", "0"]],
+        ["time_pass", "s_H_ATM", "s_L_ATM", ["1", "1/2"]],
+        ["vol_spike", "s_H_ATM", "s_L_ITM", ["0", "0"]]
+      ]
+    },
+    {
+      "name": "PLTS_N Paper",
+      "description": "Frame of model 'PLTS_N Paper' (migrated from v1).",
+      "signature": "PLTS_N Paper",
+      "twist_structure": "Nine",
+      "states": [
+        {"name": "PLTS_N_w0", "short": "w0"},
+        {"name": "PLTS_N_w2", "short": "w2"},
+        {"name": "PLTS_N_w1", "short": "w1"}
+      ],
+      "initial_state": "PLTS_N_w0",
+      "transitions": [
+        ["a", "PLTS_N_w0", "PLTS_N_w0", ["1/2", "1/2"]],
+        ["a", "PLTS_N_w0", "PLTS_N_w1", ["1", "1"]],
+        ["a", "PLTS_N_w1", "PLTS_N_w2", ["1/2", "1/2"]]
+      ]
+    }
+  ]
+}

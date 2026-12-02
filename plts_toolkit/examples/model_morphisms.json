@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "model_morphisms": [
+    {
+      "name": "morf1",
+      "description": "Morphism from Robot to Robot",
+      "source": "Robot",
+      "target": "Robot",
+      "preserve_initial": false,
+      "mapping": {"v1": "v1", "v2": "v2", "v3": "v3", "v4": "v4"}
+    }
+  ]
+}

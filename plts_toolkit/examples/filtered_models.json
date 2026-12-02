@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "filtered_models": [
+    {
+      "name": "PLTS_N Paper_filtered_Top Three-Valued Algebra_twist_Nine",
+      "description": "Filtered model derived from PLTS_N Paper using twist filter Top Three-Valued Algebra_twist_Nine",
+      "model": "PLTS_N Paper",
+      "twist_filter": "Top Three-Valued Algebra_twist_Nine"
+    },
+    {
+      "name": "PLTS_N Paper_filtered_One_Half Three-Valued Algebra_twist_Nine",
+      "description": "Filtered model derived from PLTS_N Paper using twist filter One_Half Three-Valued Algebra_twist_Nine",
+      "model": "PLTS_N Paper",
+      "twist_filter": "One_Half Three-Valued Algebra_twist_Nine"
+    },
+    {
+      "name": "Robot_filtered_Top Three-Valued Algebra_twist_Nine",
+      "description": "Filtered model derived from Robot using twist filter Top Three-Valued Algebra_twist_Nine",
+      "model": "Robot",
+      "twist_filter": "Top Three-Valued Algebra_twist_Nine"
+    },
+    {
+      "name": "Robot_filtered_One_Half Three-Valued Algebra_twist_Nine",
+      "description": "Filtered model derived from Robot using twist filter One_Half Three-Valued Algebra_twist_Nine",
+      "model": "Robot",
+      "twist_filter": "One_Half Three-Valued Algebra_twist_Nine"
+    }
+  ]
+}

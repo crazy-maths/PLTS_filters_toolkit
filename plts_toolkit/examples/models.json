@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "name": "Game",
+      "description": "The following example models a coin-toss game between two players. Player 1 bets on heads and Player 2 on tails. Player 1 tosses a coin and announces either heads or tails, but keeps the actual outcome hidden. If Player 1 announces tails, Player 2 immediately wins. If Player 1 announces heads, Player 2 may pass (Player 1 wins) or challenge (Player 1 reveals the true outcome, and the correct bet wins). From Player 2's perspective, the game is represented by the “Game” PLTS, with five states: the starting state (start), two intermediate states (int1, int2), and two terminal winner states (Winner 1, Winner 2). Propositions “Win1” and “Win2” take value (1,0) only at their respective winner states and (0,1) elsewhere. Player 1's announcements are given by actions “heads” and “tails”, and Player 2's responses are given by actions “pass” and “challenge”. Transitions are weighted in {0, 1/2, 1}^2 to represent Player 2's evidence for and against each action. For example, at the start state, the transitions labelled “heads” and “tails” both carry weight (1/2,1/2), reflecting complete uncertainty about the coin toss.",
+      "frame": "Game",
+      "valuation": {"Winner1": {"Win1": ["1", "0"]}, "Winner2": {"Win2": ["1", "0"]}}
+    },
+    {
+      "name": "Robot",
+      "description": "The following example models a robot moving along a path while receiving possibly inconsistent information about obstacles. To reflect disagreements between sensors, the model uses two groups: \"positive sensors\", which provide evidence that the path is clear, and \"negative sensors\", which provide evidence that it is obstructed. Each sensor outputs a value in {0, 1/2, 1}, where 0 denotes falsity, 1 truth, and 1/2 uncertainty. The Robot PLTS consists of four checkpoints (states) connected by the action “move”. Each transition is weighted by a pair (tt, ff), where tt represents the evidence from the positive sensors that the path is clear, and ff represents the evidence from the negative sensors that it is obstructed. In addition, the proposition “Obst” indicates whether a checkpoint contains an obstacle: it has value (1, 0) only at v3, and (0, 1) elsewhere.",
+      "frame": "Robot",
+      "valuation": {"v3": {"Obst": ["1", "0"]}}
+    },
+    {
+      "name": "PLTS Paper",
+      "description": "This example ilustrates a PLTS with three states (s0, s1, s2) and one action (a) with valuations taken in the Four twist structure.",
+      "frame": "PLTS Paper",
+      "valuation": {"s2": {"p": ["1", "1"], "q": ["1", "0"]}, "s0": {"q": ["1", "0"]}}
+    },
+    {
+      "name": "Options Trading",
+      "description": "This example models an options trading scenario using PLTS to reason about conflicting market signals. The state space combines the option’s moneyness, In-the-Money (ITM), At-the-Money (ATM), and Out-of-the-Money (OTM), with two temporal layers representing whether the expiration date is further (H) or closer (L), resulting in six possible states. Transitions capture market dynamics through price movements (price_up, price_down), temporal progression (time_pass), and volatility changes (vol_spike).",
+      "frame": "Options Trading",
+      "valuation": {
+        "s_L_ITM": {"profitable": ["1", "1/2"]},
+        "s_H_ITM": {"profitable": ["1", "0"]},
+        "s_L_ATM": {"profitable": ["0", "0"]},
+        "s_H_ATM": {"profitable": ["1/2", "1/2"]}
+      }
+    },
+    {
+      "name": "PLTS_N Paper",
+      "description": "This example ilustrates a PLTS with three states (w0, w1, w2) and one action (a), defined over the twist structure NINE.",
+      "frame": "PLTS_N Paper",
+      "valuation": {
+        "PLTS_N_w0": {"p": ["1/2", "0"]},
+        "PLTS_N_w2": {"p": ["1", "1/2"]},
+        "PLTS_N_w1": {"p": ["0", "0"]}
+      }
+    }
+  ]
+}

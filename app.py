@@ -1,36 +1,23 @@
+"""Launcher for running from a source checkout: `python app.py` (run.bat / run.sh call it).
+After `pip install .` the same program starts with `plts-toolkit` or `python -m plts_toolkit`."""
+
 import sys
-import logging
-from PyQt6.QtWidgets import QApplication, QMessageBox
-from ui.main_window import MainWindow
-from services.object_manager import ObjectManager
-from services.theme_service import ThemeService
-from services.logging_service import setup_logging
 
-def handle_exception(exc_type, exc_value, exc_traceback):
-    logging.critical("Unhandled exception occurred", exc_info=(exc_type, exc_value, exc_traceback))
-    
-    if QApplication.instance():
-        QMessageBox.critical(
-            None, 
-            "Critical Error", 
-            "An unexpected error occurred and the application must close.\n\n"
-            "Please check the log files in the 'logs/' directory for details."
-        )
-    
-    sys.__excepthook__(exc_type, exc_value, exc_traceback)
+if sys.version_info < (3, 11):
+    sys.exit(f"PLTS Toolkit needs Python 3.11 or newer; this is Python {sys.version.split()[0]}.\n"
+             "See 'Requirements' in README.md.")
 
-def main():
-    setup_logging()
-    sys.excepthook = handle_exception
-    
-    app = QApplication(sys.argv)
-    
-    manager = ObjectManager()
-    theme_service = ThemeService()
-    window = MainWindow(manager, theme_service)
-    
-    window.show()
-    sys.exit(app.exec())
+try:
+    import PyQt6.QtWebEngineWidgets  # noqa: F401  (also: must be imported before the QApplication exists)
+    import matplotlib  # noqa: F401
+    import networkx  # noqa: F401
+except ImportError as e:
+    sys.exit(f"A requirement is missing or cannot be loaded: {e}\n"
+             "Start the toolkit with run.bat (Windows) or 'sh run.sh' (macOS, Linux), which installs the\n"
+             "requirements, or install them yourself: python -m pip install -r requirements.txt\n"
+             "On Linux, a missing system library is the usual cause: see 'Linux system libraries' in README.md.")
+
+from plts_toolkit.app import main  # noqa: E402
 
 if __name__ == "__main__":
     main()

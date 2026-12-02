@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "twist_structures": [
+    {"name": "Four", "lattice": "Boolean Algebra"},
+    {"name": "Nine", "lattice": "Three-Valued Algebra"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "lattice_filters": [
+    {"name": "Top Boolean Algebra", "lattice": "Boolean Algebra", "elements": ["1"]},
+    {
+      "name": "Top Three-Valued Algebra",
+      "lattice": "Three-Valued Algebra",
+      "elements": ["1"]
+    },
+    {
+      "name": "One_Half Three-Valued Algebra",
+      "lattice": "Three-Valued Algebra",
+      "elements": ["1", "1/2"]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "twist_filters": [
+    {
+      "name": "Top Boolean Algebra_twist_Four",
+      "twist_structure": "Four",
+      "lattice_filter": "Top Boolean Algebra"
+    },
+    {
+      "name": "Top Three-Valued Algebra_twist_Nine",
+      "twist_structure": "Nine",
+      "lattice_filter": "Top Three-Valued Algebra"
+    },
+    {
+      "name": "One_Half Three-Valued Algebra_twist_Nine",
+      "twist_structure": "Nine",
+      "lattice_filter": "One_Half Three-Valued Algebra"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "signatures": [
+    {
+      "name": "Game",
+      "propositions": ["Win1", "Win2"],
+      "actions": ["challenge", "heads", "pass", "tails"]
+    },
+    {"name": "Robot", "propositions": ["Obst"], "actions": ["move"]},
+    {"name": "PLTS Paper", "propositions": ["p", "q"], "actions": ["a"]},
+    {
+      "name": "Options Trading",
+      "propositions": ["profitable"],
+      "actions": ["price_down", "price_up", "time_pass", "vol_spike"]
+    },
+    {"name": "PLTS_N Paper", "propositions": ["p"], "actions": ["a"]}
+  ]
+}

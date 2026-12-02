@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plts-toolkit"
+dynamic = ["version"]
+description = "An editor for paraconsistent labelled transition systems (PLTS): twist structures, signatures, frames, models, filters, reducts and morphisms, with LaTeX export."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Rodrigo Alves" }, { name = "Juliana Cunha" }, { name = "Alexandre Madeira" }]
+keywords = ["paraconsistent logic", "labelled transition systems", "twist structures", "institution theory",
+            "modal logic", "residuated lattices"]
+dependencies = [
+    "PyQt6>=6.6,<7",
+    "PyQt6-WebEngine>=6.6,<7",
+    "networkx>=3.0",
+    "matplotlib>=3.7",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.urls]
+Homepage = "https://github.com/crazy-maths/PLTS_filters_toolkit"
+Issues = "https://github.com/crazy-maths/PLTS_filters_toolkit/issues"
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.10"]
+
+[project.gui-scripts]
+plts-toolkit = "plts_toolkit.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "plts_toolkit.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["plts_toolkit*"]
+
+[tool.setuptools.package-data]
+plts_toolkit = ["assets/**/*", "examples/*.json"]

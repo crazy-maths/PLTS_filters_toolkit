@@ -1,0 +1,6 @@
+# PLTS Toolkit — Python 3.11 or newer, on Windows, macOS and Linux.
+# The Qt wheels bundle Qt itself; on Linux a few system libraries are needed (see README).
+PyQt6>=6.6,<7
+PyQt6-WebEngine>=6.6,<7
+networkx>=3.0
+matplotlib>=3.7
