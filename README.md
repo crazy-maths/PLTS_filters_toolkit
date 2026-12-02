@@ -4,7 +4,7 @@
 ![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%20%E2%80%93%203.14-blue)
 ![Windows · macOS · Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey)
 
-A desktop application for building, drawing and analysing **paraconsistent labelled transition systems (PLTS)** over twist structures, following the institution-theoretic presentation of the TASE 2026 paper.
+A desktop application for building, drawing and analysing **paraconsistent labelled transition systems (PLTS)** over twist structures.
 
 You define the algebra (complete distributive residuated lattices, twist structures, prime filters), signatures, frames and models whose transitions and valuations are weighted by pairs $(t, f)$. You then evaluate modal formulas, compare twist filters side by side, check the satisfaction condition along signature morphisms, and export everything to LaTeX.
 
