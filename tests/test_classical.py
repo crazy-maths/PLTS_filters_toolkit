@@ -10,7 +10,7 @@ from plts_toolkit.core.logic import parse
 from plts_toolkit.core.logic.classical import evaluate_classical, extension
 from plts_toolkit.core.logic.syntax import And, Atom, Box, Const, Diamond, Iff, Implies, Not, Or
 
-from fixtures import sample_model, top_filter
+from tests.fixtures import sample_model, top_filter
 
 
 def names(states):
