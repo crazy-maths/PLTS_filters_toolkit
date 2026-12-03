@@ -9,6 +9,6 @@ __all__ = [
     "SignatureDialog", "SignatureMorphismDialog", "FormulaDialog",
     "FrameDialog", "ModelDialog", "FilteredModelDialog", "ReductDialog", "MorphismDialog",
 ]
-from plts_toolkit.ui.dialogs.translation_dialogs import SatisfactionConditionDialog, TranslateFormulaDialog  # noqa: E402
+from plts_toolkit.ui.dialogs.translation_dialogs import TranslateFormulaDialog  # noqa: E402
 
-__all__ += ["SatisfactionConditionDialog", "TranslateFormulaDialog"]
+__all__ += ["TranslateFormulaDialog"]

@@ -8,9 +8,8 @@ from plts_toolkit.core.algebra import LatticeFilter, RealInterval, ThresholdFilt
 from plts_toolkit.core.institution import (FilteredModel, Frame, Model, ModelMorphism, Signature, SignatureMorphism, World,
                               model_reduct)
 from plts_toolkit.core.latex import tex_element, tex_name, tex_pair, tex_text
-from plts_toolkit.core.logic.translation import satisfaction_condition
 from plts_toolkit.core.logic import NamedFormula, evaluate_all, evaluate_formulas, parse
-from plts_toolkit.export.latex_export import (condition_tex, document, export_object, library_tex, results_tex,
+from plts_toolkit.export.latex_export import (document, export_object, library_tex, results_tex,
                                              tex_description)
 from tests.fixtures import boolean4, chain3, nine, sample_model, top_filter
 
@@ -88,8 +87,6 @@ class ExportTest(unittest.TestCase):
         evs = evaluate_formulas([phi, parse("p & q"), parse("<a>1")], M, ["F_one", "Two & two", "3"])
         bodies.append(library_tex(evs, filters, M.world("w0")))
         bodies.append(library_tex(evs, None))
-        sigma = next(o for k, o in _all_objects() if k == "signature_morphism")
-        bodies.append(condition_tex(satisfaction_condition(parse("[go]x | <go>~x"), sigma, M)))
         return document("\n".join(bodies), "PLTS toolkit export test")
 
     def test_every_kind_exports(self):
@@ -101,7 +98,6 @@ class ExportTest(unittest.TestCase):
         self.assertIn("Twist filters side by side", doc)
         self.assertIn("Formula library check", doc)
         self.assertIn(r"Two \& two", doc)                      # formula names are escaped
-        self.assertIn("Satisfaction condition", doc)
         self.assertIn(r"\ensuremath{\sigma}", doc)
 
     @unittest.skipUnless(shutil.which("pdflatex"), "pdflatex is not installed")

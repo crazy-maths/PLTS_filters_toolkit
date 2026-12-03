@@ -17,7 +17,6 @@ from plts_toolkit.core.logic import Evaluation, ParseError, check_signature, eva
 from plts_toolkit.core.logic.classical import evaluate_classical
 from plts_toolkit.core.logic.explain import explain
 from plts_toolkit.core.latex import tex_name, tex_pair
-from plts_toolkit.core.logic.translation import satisfaction_condition
 from plts_toolkit.persistence import KIND_BY_KEY, Repository
 from plts_toolkit.services import Settings, ThemeService, Workspace
 from plts_toolkit.services.logging_service import LOG_FILE, get_logger
@@ -27,7 +26,7 @@ from plts_toolkit.ui.details import DetailsPanel
 from plts_toolkit.ui.export_dialog import ExportDialog
 from plts_toolkit.ui.math_view import MathView
 from plts_toolkit.ui.dialogs import (FilteredModelDialog, FormulaDialog, FrameDialog, LatticeDialog, LatticeFilterDialog, ModelDialog,
-                        MorphismDialog, ReductDialog, SatisfactionConditionDialog, SignatureDialog,
+                        MorphismDialog, ReductDialog, SignatureDialog,
                         SignatureMorphismDialog, TranslateFormulaDialog, TwistFilterDialog, TwistStructureDialog)
 from plts_toolkit.ui.error_dialogs import ErrorHandler, handle_ui_errors
 from plts_toolkit.ui.figure_window import FigureWindow
@@ -114,7 +113,7 @@ class MainWindow(QMainWindow):
         self.interpreter.history.entry_requested.connect(self.show_history_entry)
         self.interpreter.result.link_activated.connect(self.on_link)
         self.last_results = None   # ("single", Evaluation, filters), ("library", [Evaluation], filters, world)
-        #                            or ("condition", ConditionCheck)
+        #                            or ("classical", [ClassicalEvaluation], world)
         self.last_action = None    # re-run when the chosen filters change
         self.result_stack = []     # earlier results, for "Back" after explaining a value
         self.result_model = None   # the model of the results shown (explain links refer to it)
@@ -158,7 +157,7 @@ class MainWindow(QMainWindow):
         """A single menu bar is the one place for every command (no tool bar, no duplicated buttons).
 
         File: create, load, close and leave · Object: act on the object selected in the Project Explorer ·
-        Tools: the calculator and the LaTeX folder · View: theme and text size · Help: pages and logs.
+        Tools: the calculator and the folders · View: theme and text size · Help: pages and logs.
         The right-click menu of the Project Explorer repeats the Object menu for the clicked object.
         """
         self.new_menu = QMenu("&New", self)
@@ -189,8 +188,6 @@ class MainWindow(QMainWindow):
                                 "Every LaTeX export is saved here, each in a folder of its own")
         a_data_dir = self._act("Open the &data folder", self.open_data_folder, None,
                                "Where your objects, formulas, settings and logs are kept")
-        a_condition = self._act("&Satisfaction condition…", self.check_condition, None,
-                                "Check (M'|σ, w ⊨ᴾ φ) = (M', w ⊨ᴾ σ(φ)) for a signature morphism σ")
         self.recent_menu = QMenu("Open &recent", self)
         self.recent_menu.aboutToShow.connect(self.fill_recent_menu)
         self.a_dark = self._act("Dark theme", self.toggle_theme, "Ctrl+Shift+D")
@@ -213,7 +210,7 @@ class MainWindow(QMainWindow):
         for a in (self.a_draw, self.a_edit, self.a_export, None, self.a_close, self.a_delete):
             m.addSeparator() if a is None else m.addAction(a)
         m = bar.addMenu("&Tools")
-        for a in (a_calc, a_condition, None, a_latex_dir, a_data_dir):
+        for a in (a_calc, None, a_latex_dir, a_data_dir):
             m.addSeparator() if a is None else m.addAction(a)
         m = bar.addMenu("&View")
         for a in (self.a_back, None, self.a_dark, None, a_bigger, a_smaller, a_reset):
@@ -803,22 +800,6 @@ class MainWindow(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
 
-    # --------------------------------------------------- satisfaction condition
-    @handle_ui_errors
-    def check_condition(self, _checked: bool = False) -> None:
-        d = SatisfactionConditionDialog(self.repo, self, self.interpreter.model(), self.interpreter.formula())
-        if not d.exec():
-            return
-        sigma, M, phi = d.chosen
-        check = self._compute(f"Checking the satisfaction condition in {M.name}…", M,
-                              lambda progress: satisfaction_condition(phi, sigma, M, progress))
-
-        def show():
-            self.last_results = ("condition", check)
-            self.result_model = None
-            self.interpreter.show_results(renderers.condition_result(check))
-        self._show(show)
-
     @handle_ui_errors
     def translate_formula(self, name: str) -> None:
         f = self.repo.get("formula", name)
@@ -916,15 +897,6 @@ class MainWindow(QMainWindow):
     @handle_ui_errors
     def export_results(self, _checked: bool = False) -> None:
         if not self.last_results:
-            return
-        if self.last_results[0] == "condition":
-            check = self.last_results[1]
-
-            def gen_condition(_d, _t, standalone):
-                body = latex_export.condition_tex(check)
-                return latex_export.document(body) if standalone else body
-            ExportDialog(f"satisfaction condition for {check.sigma.name}", RESULTS,
-                         f"Condition_{check.sigma.name}_{check.model.name}", gen_condition, False, False, self).exec()
             return
         if self.last_results[0] == "classical":
             _, evaluations, world = self.last_results

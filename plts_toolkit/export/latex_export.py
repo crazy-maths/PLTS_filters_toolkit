@@ -676,28 +676,6 @@ def formula_tex(f) -> str:
     return out + "{\\small\\color{muted} As typed: \\texttt{" + tex_text(f.text) + "}}\n"
 
 
-def condition_tex(check) -> str:
-    """The satisfaction condition (M'|σ, w ⊨ φ) = (M', w ⊨ σ(φ)) at every state of a Σ'-model M'."""
-    sigma, M_ = check.sigma, check.model
-    bad = [r for r in check.rows if not r.holds]
-    n = len(check.rows)
-    out = _header("Satisfaction condition", M_.name)
-    out += _facts([("Signature morphism", _m(r"\sigma") + " = " + tex_text(sigma.name) + ": "
-                    + tex_text(sigma.source.name) + " $\\to$ " + tex_text(sigma.target.name)),
-                   ("PLTS $M'$", tex_text(M_.name)), ("Reduct", "$M'|_\\sigma$"), ("States", f"{n:,}")])
-    out += ("\\[ \\varphi \\;=\\; " + check.formula.to_latex() + " \\qquad \\sigma(\\varphi) \\;=\\; "
-            + check.translated.to_latex() + " \\]\n")
-    out += _section("Result")
-    out += r"\[ (M'|_\sigma, w\pmodels\varphi) \;=\; (M', w\pmodels\sigma(\varphi)) \]" + "\n"
-    out += (f"\\yes\\ holds at all {n:,} states." if not bad else
-            f"\\no\\ fails at {len(bad):,} of {n:,} states.") + "\n"
-    out += _section("Values at every state" if not bad else "States where the two sides differ")
-    rows = [[_m(tex_name(r.state.name)), _m(tex_pair(r.reduct_value)), _m(tex_pair(r.translated_value)),
-             "\\yes" if r.holds else "\\no"] for r in (bad or check.rows)]
-    return out + _table([_m("w"), _m(r"(M'|_\sigma, w\pmodels\varphi)"), _m(r"(M', w\pmodels\sigma(\varphi))"),
-                         "equal"], rows, "lccc")
-
-
 EXPORTERS = {
     "lattice": lattice_tex, "twist_structure": twist_tex, "lattice_filter": lambda o, **k: filter_tex(o),
     "twist_filter": lambda o, **k: twist_filter_tex(o), "signature": lambda o, **k: signature_tex(o),

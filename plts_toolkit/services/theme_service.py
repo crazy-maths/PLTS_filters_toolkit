@@ -18,11 +18,13 @@ PALETTES = {
         "bg": "#f4f5f7", "surface": "#ffffff", "surface_alt": "#eceef2", "border": "#c3c8d0",
         "text": "#1f2328", "muted": "#57606a", "accent": "#0a5fc2", "on_accent": "#ffffff",
         "selection": "#cfe2fb", "ok": "#17702f", "error": "#b42318", "warn": "#8a5a00",
+        "disabled": "#a9afb7",   # inactive commands: deliberately faint (WCAG exempts disabled controls)
     },
     "dark": {
         "bg": "#1c1e21", "surface": "#25272b", "surface_alt": "#2e3136", "border": "#464b53",
         "text": "#e6e8eb", "muted": "#a8b0ba", "accent": "#62a8f7", "on_accent": "#0d1117",
         "selection": "#24476e", "ok": "#56d37a", "error": "#ff8a80", "warn": "#e3b341",
+        "disabled": "#5c636c",
     },
 }
 
@@ -39,6 +41,9 @@ QMenu {{ background: {surface}; border: 1px solid {border}; padding: 4px; }}
 QMenu::item {{ padding: 5px 24px 5px 12px; border-radius: 4px; }}
 QMenu::item:checked, QMenu::item:unchecked {{ padding-left: 28px; }}
 QMenu::separator {{ height: 1px; background: {border}; margin: 4px 8px; }}
+/* Commands that cannot be used now (e.g. Draw with nothing drawable selected): faint, no highlight. */
+QMenu::item:disabled {{ color: {disabled}; }}
+QMenu::item:disabled:selected {{ background: transparent; color: {disabled}; }}
 
 QToolBar {{ background: {bg}; border: none; border-bottom: 1px solid {border}; spacing: 4px; padding: 4px; }}
 QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 9px; }}
@@ -46,14 +51,16 @@ QToolButton:hover {{ background: {surface_alt}; border-color: {border}; }}
 QToolButton:pressed, QToolButton:checked {{ background: {selection}; }}
 QToolButton:focus {{ border: 2px solid {accent}; }}
 QToolButton::menu-indicator {{ subcontrol-position: right center; right: 3px; }}
+QToolButton:disabled {{ color: {disabled}; background: transparent; border-color: transparent; }}
 
 QPushButton {{ background: {surface}; border: 1px solid {border}; border-radius: 6px; padding: 6px 14px; min-height: 18px; }}
 QPushButton:hover {{ background: {surface_alt}; }}
 QPushButton:pressed {{ background: {selection}; }}
 QPushButton:focus {{ border: 2px solid {accent}; }}
-QPushButton:disabled {{ color: {muted}; background: {bg}; }}
 QPushButton[primary="true"] {{ background: {accent}; color: {on_accent}; border-color: {accent}; font-weight: 600; }}
 QPushButton[primary="true"]:hover {{ border: 2px solid {text}; }}
+QPushButton:disabled, QPushButton[primary="true"]:disabled {{
+    color: {disabled}; background: {bg}; border: 1px dashed {border}; font-weight: normal; }}
 QPushButton[symbol="true"] {{ padding: 4px 0px; min-width: 34px; max-width: 34px; font-size: {size_l}pt; }}
 
 QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser, QSpinBox, QDoubleSpinBox, QComboBox {{
@@ -63,12 +70,14 @@ QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QDoubleS
     border: 2px solid {accent}; }}
 QLineEdit:read-only {{ background: {surface_alt}; }}
 QLineEdit[invalid="true"] {{ border: 2px solid {error}; }}
+QLineEdit:disabled, QPlainTextEdit:disabled, QTextEdit:disabled {{ color: {disabled}; background: {bg}; }}
 
 /* Drop-downs: a visible arrow button on the right of every combo box, spin box and drop-down button
    (styling the border removes Qt's own arrow, so the chevrons are drawn from assets/icons). */
 QComboBox {{ padding: 5px 32px 5px 8px; combobox-popup: 0; }}
 QComboBox:hover, QPushButton[dropdown="true"]:hover {{ border-color: {muted}; }}
-QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{ color: {muted}; background: {bg}; }}
+QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QPushButton[dropdown="true"]:disabled {{
+    color: {disabled}; background: {bg}; border-style: dashed; }}
 QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 26px;
     border: none; border-left: 1px solid {border}; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }}
 QComboBox::drop-down:hover {{ background: {surface_alt}; }}
@@ -127,6 +136,7 @@ QTableCornerButton::section {{ background: {surface_alt}; border: none; }}
 QTabWidget::pane {{ border: 1px solid {border}; border-radius: 6px; top: -1px; background: {bg}; }}
 QTabBar::tab {{ background: transparent; padding: 7px 14px; border: 1px solid transparent; border-bottom: none;
     border-top-left-radius: 6px; border-top-right-radius: 6px; color: {muted}; }}
+QTabBar::tab:disabled {{ color: {disabled}; }}
 QTabBar::tab:selected {{ background: {bg}; border-color: {border}; color: {text}; font-weight: 600; }}
 QTabBar::tab:hover {{ color: {text}; }}
 QTabBar::tab:focus {{ color: {accent}; }}

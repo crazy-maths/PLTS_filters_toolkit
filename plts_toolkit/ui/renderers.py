@@ -518,31 +518,6 @@ def formula(f, c: Colors) -> str:
                  f"<a href='translate:{escape(f.name)}'>Translate along a signature morphism…</a>"))
 
 
-def condition_result(check) -> str:
-    """The satisfaction condition (M'|σ, w ⊨ φ) = (M', w ⊨ σ(φ)) at every state."""
-    rows_all = check.rows
-    bad = [r for r in rows_all if not r.holds]
-    n = len(rows_all)
-    sigma = check.sigma
-    equation = M(r"(M'|_\sigma, w \pmodels \varphi) = (M', w \pmodels \sigma(\varphi))")
-    outcome = "holds at all" if not bad else f"fails at {len(bad):,} of"
-    html = (f"<div class='verdict'><div class='muted small'>Satisfaction condition for <b>{escape(sigma.name)}</b> "
-            f"in <b>{escape(check.model.name)}</b></div>"
-            f"<div class='big'>{equation}</div>"
-            f"<div>{_mark(not bad)} {outcome} {n:,} states</div></div>")
-    html += (_p(M(r"\varphi = " + check.formula.to_latex()) + " over " + escape(sigma.source.name))
-             + _p(M(r"\sigma(\varphi) = " + check.translated.to_latex()) + " over " + escape(sigma.target.name)))
-    shown = (bad or rows_all)[:RESULT_ROWS]
-    cells = _Cells(len(shown) if len(shown) <= MATH_CELLS_LIMIT else MATH_CELLS_LIMIT + 1)
-    rows = [[cells.name(r.state.name), cells.pair(r.reduct_value), cells.pair(r.translated_value), _mark(r.holds)]
-            for r in shown]
-    html += section("States" if not bad else "States where the two sides differ") + _table(
-        [M("w"), M(r"(M'|_\sigma, w \pmodels \varphi)"), M(r"(M', w \pmodels \sigma(\varphi))"), "equal"], rows)
-    if len(bad or rows_all) > RESULT_ROWS:
-        html += f"<p class='muted'>First {RESULT_ROWS} of {len(bad or rows_all):,}; Export report… lists all.</p>"
-    return html
-
-
 RENDERERS: Dict[str, Callable[[Any, Colors], str]] = {
     "lattice": lattice, "lattice_filter": lattice_filter, "twist_structure": twist_structure,
     "twist_filter": twist_filter, "signature": signature, "signature_morphism": signature_morphism,

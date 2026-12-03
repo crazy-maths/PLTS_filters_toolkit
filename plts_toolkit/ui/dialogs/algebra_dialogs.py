@@ -208,7 +208,10 @@ class LatticeFilterDialog(ObjectDialog):
         self.kind_note.setText(f"'{L.name}' is {L.describe()}.")
         if L.is_finite:
             self.stack.setCurrentIndex(0)
-            _fill_checklist(self.elements, L.elements)
+            # the bottom is never in a prime filter (a filter containing it is the whole lattice)
+            _fill_checklist(self.elements, [e for e in L.elements if e != L.bottom])
+            self.kind_note.setText(f"'{L.name}' is {L.describe()}. Its bottom {L.bottom} is not listed: "
+                                   "a prime filter is proper, so it never contains the bottom.")
         else:
             self.stack.setCurrentIndex(1)
             examples = L.examples()

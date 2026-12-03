@@ -17,11 +17,11 @@ from plts_toolkit.core.institution import (FilteredModel, Frame, FrameMorphism, 
                               model_reduct)
 from plts_toolkit.core.institution import generators as gen
 from plts_toolkit.ui.dialogs.base import ObjectDialog, bullet_html, error_lines, fill_combo
-from plts_toolkit.ui.dialogs.bulk_dialogs import (GenerateStatesDialog, GenerateTransitionsDialog, SetValuesDialog,
+from plts_toolkit.ui.dialogs.bulk_dialogs import (GenerateStatesDialog,
                                      TextImportDialog, export_text)
 from plts_toolkit.ui.dialogs.history import EditorHistory
 from plts_toolkit.ui.dialogs.tables import MappingModel, MatrixModel, StatesModel, TransitionsModel, TransitionStore, ValuationModel
-from plts_toolkit.ui.widgets import (NameDelegate, SearchableCombo, TwistDelegate, TwistValueField, button, label, set_role,
+from plts_toolkit.ui.widgets import (NameDelegate, SearchableCombo, TwistDelegate, button, label, set_role,
                         table_view)
 
 MATRIX_LIMIT = 400  # beyond this many states the matrix is still available, but the list is easier
@@ -119,9 +119,6 @@ class FrameDialog(ObjectDialog):
         self.on_states_changed()
         self.store.items = dict(items)
         self.list_model.reset()
-        names = self.states.names()
-        self.add_src.set_items(names)
-        self.add_tgt.set_items(names)
         self.matrix_model.set_action(self.matrix_action.currentText())
         self.initial.setCurrentText(initial)
 
@@ -224,44 +221,21 @@ class FrameDialog(ObjectDialog):
         self.list_view.setItemDelegateForColumn(3, TwistDelegate(lambda: self.twist(), self, "(remove)"))
         self.list_view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 
-        self.add_action, self.add_src, self.add_tgt = QComboBox(), SearchableCombo(), SearchableCombo()
-        self.add_weight = QComboBox()
-        add_row = self.add_row = _toolbar(label("Add R(", wrap=False), self.add_src, label(",", wrap=False),
-                                          self.add_action, label(",", wrap=False), self.add_tgt,
-                                          label(") =", wrap=False), self.add_weight,
-                                          button("Add", self.add_transition))
-        for w, name in ((self.add_action, "action"), (self.add_src, "source state"), (self.add_tgt, "target state"),
-                        (self.add_weight, "weight")):
-            w.setAccessibleName(f"New transition {name}")
-            w.setToolTip(f"New transition: {name}")
-        self.add_src.setMinimumWidth(110)
-        self.add_tgt.setMinimumWidth(110)
-        lay.addLayout(add_row)
         lay.addLayout(_toolbar(
-            button("Generate…", self.generate_transitions, tooltip="Chains, cycles, random graphs, complete graphs"),
-            button("Import…", self.import_transitions),
+            button("Import…", self.import_transitions, tooltip="Paste or load lines: action, source, target[, t, f]"),
             button("Export…", lambda: export_text(self, f"{self.name_input.text() or 'frame'}_transitions.csv",
                                                   gen.format_transitions((*k, w) for k, w in self.store.items.items()))),
             None,
             button("Remove selected", self.remove_transitions)))
         lay.addWidget(_filter_box(self.list_proxy, "Filter transitions by action or state…"))
         lay.addWidget(self.list_view, 1)
-        lay.addWidget(label("Only transitions whose weight is not bottom are listed. Double-click a weight to change "
-                            "it; choosing bottom removes the transition.", "hint"))
+        lay.addWidget(label("New transitions are made in the Matrix tab (a drop-down per cell) or with Import…. "
+                            "Only transitions whose weight is not bottom are listed here; double-click a weight to "
+                            "change it, choosing bottom removes the transition.", "hint"))
         return tab
 
     def refresh_actions(self) -> None:
-        acts = self.actions()
-        fill_combo(self.add_action, acts)
-        fill_combo(self.matrix_action, acts)
-        T = self.twist()
-        if T:
-            field = TwistValueField(T, T.top, skip_bottom=True)
-            field.setAccessibleName("New transition weight")
-            field.setToolTip("Weight of the new transition")
-            self.add_row.replaceWidget(self.add_weight, field)
-            self.add_weight.deleteLater()
-            self.add_weight = field
+        fill_combo(self.matrix_action, self.actions())
 
     def on_twist_changed(self) -> None:
         T = self.twist()
@@ -270,31 +244,6 @@ class FrameDialog(ObjectDialog):
         self.refresh_actions()
         self.list_model.reset()
         self.matrix_model.set_action(self.matrix_action.currentText())
-
-    def add_transition(self) -> None:
-        def go():
-            T = self._need_twist()
-            a, s, t = self.add_action.currentText(), self.add_src.value(), self.add_tgt.value()
-            if not (a and s and t):
-                raise ValueError("Choose an action and two existing states.")
-            self.store.set((a, s, t), self.add_weight.value(), T.bottom)
-            self.list_model.reset()
-        self._guard(go)
-
-    def generate_transitions(self) -> None:
-        def go():
-            T = self._need_twist()
-            if not self.states.rows or not self.actions():
-                raise ValueError("Add states and choose a signature with actions first.")
-            d = GenerateTransitionsDialog(self.actions(), self.states.names(), T, self)
-            if d.exec():
-                if d.replace.isChecked():
-                    act = d.action.currentText()
-                    self.store.keep(lambda k, w: k[0] != act)
-                for a, s, t, w in d.output:
-                    self.store.set((a, s, t), w, T.bottom)
-                self.list_model.reset()
-        self._guard(go)
 
     def import_transitions(self) -> None:
         def go():
@@ -336,7 +285,7 @@ class FrameDialog(ObjectDialog):
         self.matrix_view = table_view(self.matrix_model, stretch=False)
         self.matrix_view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
         self.matrix_view.setEditTriggers(QAbstractItemView.EditTrigger.AllEditTriggers)
-        self.matrix_view.setItemDelegate(TwistDelegate(lambda: self.twist(), self, "(none)"))
+        self.matrix_view.setItemDelegate(TwistDelegate(lambda: self.twist(), self))   # bottom (0, 1): none
         self.matrix_view.horizontalHeader().setDefaultSectionSize(72)
         lay.addWidget(self.matrix_view, 1)
         self.matrix_note = label("Row = source, column = target. Click a cell to choose its weight; · means bottom "
@@ -348,15 +297,12 @@ class FrameDialog(ObjectDialog):
     def on_tab(self, index: int) -> None:
         if index == 1:
             self.list_model.reset()
-            names = self.states.names()
-            self.add_src.set_items(names)
-            self.add_tgt.set_items(names)
         elif index == 2:
             self.matrix_model.set_action(self.matrix_action.currentText())
             if len(self.states.rows) > MATRIX_LIMIT:
                 set_role(self.matrix_note, "error")
-                self.matrix_note.setText(f"{len(self.states.rows):,} states: the matrix is large. The Transitions "
-                                         "tab and the generators are easier to use at this size.")
+                self.matrix_note.setText(f"{len(self.states.rows):,} states: the matrix is large. Import… on the "
+                                         "Transitions tab is easier to use at this size.")
 
     # ---------------------------------------------------------------- build
     def build(self) -> Frame:
@@ -404,7 +350,6 @@ class ModelDialog(ObjectDialog):
         self.filter.setClearButtonEnabled(True)
         self.filter.textChanged.connect(self.apply_filter)
         self.layout_main.addLayout(_toolbar(
-            button("Set values…", self.set_values, tooltip="Set a value on many states at once"),
             button("Import…", self.import_values), button("Export…", self.export_values), None,
             button("Reset all to bottom", self.reset_values)))
         self.layout_main.addWidget(self.filter)
@@ -452,13 +397,6 @@ class ModelDialog(ObjectDialog):
             return
         for r, s in enumerate(self.model.states):
             self.view.setRowHidden(r, bool(text) and text.lower() not in s.lower())
-
-    def set_values(self) -> None:
-        if self.model:
-            d = SetValuesDialog(self.model.headers, self.model.states, self.model.twist, self)
-            if d.exec():
-                n = self.model.bulk(d.output)
-                self.count.setText(f"{n:,} values set.")
 
     def import_values(self) -> None:
         if not self.model:

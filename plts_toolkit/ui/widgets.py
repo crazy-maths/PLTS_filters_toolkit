@@ -204,8 +204,14 @@ class TwistDelegate(QStyledItemDelegate):
         combo = QComboBox(parent)
         for x in truth_sorted(T):
             combo.addItem(pair_str(x) + (f"  {self.bottom_label}" if x == T.bottom and self.bottom_label else ""), x)
-        combo.activated.connect(lambda _: self.commitData.emit(combo))
+        combo.activated.connect(lambda _: self._chosen(combo))
+        combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + 36)   # pairs never cut in narrow cells
         return combo
+
+    def _chosen(self, combo) -> None:
+        """A value was picked: store it and close the drop-down (one click per cell)."""
+        self.commitData.emit(combo)
+        self.closeEditor.emit(combo, QStyledItemDelegate.EndEditHint.NoHint)
 
     def setEditorData(self, editor, index: QModelIndex):
         value = index.data(Qt.ItemDataRole.EditRole)
@@ -215,7 +221,11 @@ class TwistDelegate(QStyledItemDelegate):
             return
         idx = next((i for i in range(editor.count()) if editor.itemData(i) == value), 0)
         editor.setCurrentIndex(idx)
-        editor.showPopup()
+        # The view calls this again whenever the cell's data changes (also right after a choice is
+        # committed); the list is opened only the first time, so it does not drop down again.
+        if not editor.property("opened"):
+            editor.setProperty("opened", True)
+            editor.showPopup()
 
     def setModelData(self, editor, model, index: QModelIndex):
         if isinstance(editor, QLineEdit):
