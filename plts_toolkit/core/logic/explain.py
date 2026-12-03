@@ -80,8 +80,8 @@ def _step(f: Formula, w: World, M: Model, ev: _Evaluator, limit: int) -> Step:
         join = T.join_all(t.product for t in terms)
         for t in terms:
             t.gives_join = t.product == join
-        rule = (r"\tneg \tbigjoin_v R(w,a,v) \odot \tneg(v \models \psi)" if box
-                else r"\tbigjoin_v R(w,a,v) \odot (v \models \psi)")
+        rule = (r"\tneg \tbigjoin_v R(w,a,v) \odot \tneg(v \pmodels \psi)" if box
+                else r"\tbigjoin_v R(w,a,v) \odot (v \pmodels \psi)")
         return Step(f, w, value, rule, terms=terms[:limit], more_terms=max(0, len(terms) - limit), join=join,
                     argument=f.arg)
     raise TypeError(f"Unknown formula node {f!r}.")

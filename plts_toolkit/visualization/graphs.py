@@ -7,6 +7,7 @@ decides how to show them (embedded in a Qt window).
 from __future__ import annotations
 
 import math
+import re
 from collections import defaultdict
 from functools import lru_cache
 from typing import Dict, Hashable, List, Optional, Sequence, Tuple
@@ -22,12 +23,13 @@ from plts_toolkit.core.institution import FilteredModel, Frame, FrameMorphism, M
 from plts_toolkit.core.latex import tex_element, tex_name, tex_pair
 
 _MATH_PARSER = MathTextParser("path")
+_NICEFRAC = re.compile(r"\\nicefrac\{([^{}]*)\}\{([^{}]*)\}")
 
 
 @lru_cache(maxsize=20_000)
 def mt(tex: str, fallback: str) -> str:
     """A label typeset by matplotlib's mathtext ($…$), or the plain fallback if mathtext cannot parse it."""
-    tex = tex.replace(r"\tfrac", r"\frac")
+    tex = _NICEFRAC.sub(r"{}^{\1}/{}_{\2}", tex.replace(r"\tfrac", r"\frac")).replace(r"\pmodels", r"\models^{P}")
     try:
         _MATH_PARSER.parse(f"${tex}$")
         return f"${tex}$"

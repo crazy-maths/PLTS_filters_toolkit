@@ -41,6 +41,9 @@ MACROS_TEX = r"""% --- PLTS toolkit notation -----------------------------------
   {\providecommand{\tneg}{\mathord{/\mkern-5mu/}\,}}             % twist negation (U+2AFD)
 \providecommand{\tbigmeet}{\mathop{\vcenter{\hbox{\Large$\sqcap\mkern-15.2mu\sqcap$}}}\limits}   % big twist meet
 \providecommand{\tbigjoin}{\mathop{\vcenter{\hbox{\Large$\sqcup\mkern-15.2mu\sqcup$}}}\limits}   % big twist join
+\IfFileExists{nicefrac.sty}{\usepackage{nicefrac}}%
+  {\providecommand{\nicefrac}[2]{{}^{#1}\!/{}_{#2}}}              % slanted fraction, e.g. (1, 1/2)
+\providecommand{\pmodels}{\models^{P}}                          % paraconsistent satisfaction
 \providecommand{\tleq}{\leq_{t}}
 \providecommand{\kleq}{\leq_{k}}
 \providecommand{\limp}{\mathrel{\rhd}}                          % formula implication
@@ -94,11 +97,12 @@ def tex_name(s: str) -> str:
 
 
 def tex_element(e: str) -> str:
-    """A lattice element in math mode: 1/2 → \\tfrac{1}{2}, 0.25 → 0.25, other names upright."""
+    """A lattice element in math mode: 1/2 → \\nicefrac{1}{2} (slanted, so the surrounding parentheses
+    stay taller than it), 0.25 → 0.25, other names upright."""
     s = str(e).strip()
     m = _FRACTION.match(s)
     if m:
-        return f"{m.group(1)}\\tfrac{{{m.group(2)}}}{{{m.group(3)}}}"
+        return f"{m.group(1)}\\nicefrac{{{m.group(2)}}}{{{m.group(3)}}}"
     if _NUMBER.match(s):
         return s
     return tex_name(s)

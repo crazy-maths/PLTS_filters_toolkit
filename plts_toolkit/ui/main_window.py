@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import escape
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QAction, QDesktopServices, QKeySequence, QShortcut
@@ -14,7 +14,9 @@ from plts_toolkit.core.institution import ReductOrigin
 from plts_toolkit import __version__
 from plts_toolkit.config import JSON_DIR, USER_DIR
 from plts_toolkit.core.logic import Evaluation, ParseError, check_signature, evaluate_formulas, parse
+from plts_toolkit.core.logic.classical import evaluate_classical
 from plts_toolkit.core.logic.explain import explain
+from plts_toolkit.core.latex import tex_name, tex_pair
 from plts_toolkit.core.logic.translation import satisfaction_condition
 from plts_toolkit.persistence import KIND_BY_KEY, Repository
 from plts_toolkit.services import Settings, ThemeService, Workspace
@@ -78,6 +80,7 @@ class MainWindow(QMainWindow):
         self.workspace = Workspace(repo)
         self.theme = theme
         self.current: Optional[Tuple[str, str]] = None
+        self._pages: List[tuple] = []          # the details-panel history, for Back
 
         self._build_ui()
         self._build_actions()
@@ -95,6 +98,7 @@ class MainWindow(QMainWindow):
 
         self.details = DetailsPanel()
         self.details.link_activated.connect(self.on_link)
+        self.details.back_requested.connect(self.page_back)
 
         self.interpreter = InterpreterWidget()
         self.interpreter.model_changed.connect(self.on_model_changed)
@@ -107,6 +111,7 @@ class MainWindow(QMainWindow):
         self.interpreter.library.use_requested.connect(self.use_formula)
         self.interpreter.library.delete_requested.connect(lambda n: self.delete("formula", n))
         self.interpreter.library.translate_requested.connect(self.translate_formula)
+        self.interpreter.history.entry_requested.connect(self.show_history_entry)
         self.interpreter.result.link_activated.connect(self.on_link)
         self.last_results = None   # ("single", Evaluation, filters), ("library", [Evaluation], filters, world)
         #                            or ("condition", ConditionCheck)
@@ -185,7 +190,7 @@ class MainWindow(QMainWindow):
         a_data_dir = self._act("Open the &data folder", self.open_data_folder, None,
                                "Where your objects, formulas, settings and logs are kept")
         a_condition = self._act("&Satisfaction condition…", self.check_condition, None,
-                                "Check (M'|σ, w ⊨ φ) = (M', w ⊨ σ(φ)) for a signature morphism σ")
+                                "Check (M'|σ, w ⊨ᴾ φ) = (M', w ⊨ᴾ σ(φ)) for a signature morphism σ")
         self.recent_menu = QMenu("Open &recent", self)
         self.recent_menu.aboutToShow.connect(self.fill_recent_menu)
         self.a_dark = self._act("Dark theme", self.toggle_theme, "Ctrl+Shift+D")
@@ -193,6 +198,8 @@ class MainWindow(QMainWindow):
         a_bigger = self._act("Larger text", lambda: self.change_font(+1), QKeySequence.StandardKey.ZoomIn)
         a_smaller = self._act("Smaller text", lambda: self.change_font(-1), QKeySequence.StandardKey.ZoomOut)
         a_reset = self._act("Default text size", lambda: self.change_font(0), "Ctrl+0")
+        self.a_back = self._act("&Back", self.page_back, QKeySequence.StandardKey.Back,
+                                "Show the previous page of the details panel (Alt+Left)")
 
         bar = self.menuBar()
         self.file_menu = m = bar.addMenu("&File")
@@ -209,7 +216,7 @@ class MainWindow(QMainWindow):
         for a in (a_calc, a_condition, None, a_latex_dir, a_data_dir):
             m.addSeparator() if a is None else m.addAction(a)
         m = bar.addMenu("&View")
-        for a in (self.a_dark, None, a_bigger, a_smaller, a_reset):
+        for a in (self.a_back, None, self.a_dark, None, a_bigger, a_smaller, a_reset):
             m.addSeparator() if a is None else m.addAction(a)
         m = bar.addMenu("&Help")
         m.addAction(self._act("Getting started", self.show_welcome, "F1"))
@@ -240,6 +247,7 @@ class MainWindow(QMainWindow):
 
     def show_about(self, _checked: bool = False) -> None:
         self.current = None
+        self._visit(("about",))
         self.details.show_page("Help", "About", renderers.about(__version__, USER_DIR, JSON_DIR, ensure_root(),
                                                                  LOG_FILE))
         self.update_actions()
@@ -278,6 +286,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ help pages
     def show_welcome(self) -> None:
         self.current = None
+        self._visit(("welcome",))
         self.details.show_page("Welcome", "", renderers.welcome(self.theme.colors))
         self.update_actions()
 
@@ -286,13 +295,50 @@ class MainWindow(QMainWindow):
                   "legend": ("Symbols", renderers.symbol_legend)}
 
     def show_help(self, page: str) -> None:
-        title, render = self.HELP_PAGES.get(page, self.HELP_PAGES["definitions"])
+        page = page if page in self.HELP_PAGES else "definitions"
+        title, render = self.HELP_PAGES[page]
         self.current = None
+        self._visit(("help", page))
         self.details.show_page("Help", title, render(self.theme.colors))
         self.update_actions()
 
     def show_legend(self) -> None:
         self.show_help("legend")
+
+    # ------------------------------------------------------- back navigation
+    PAGE_HISTORY = 50
+
+    def _visit(self, page: tuple) -> None:
+        """Records the page now shown in the details panel (welcome, a help page, About or an object)."""
+        if not self._pages or self._pages[-1] != page:
+            self._pages.append(page)
+            del self._pages[:-self.PAGE_HISTORY]
+        self._update_back()
+
+    def _update_back(self) -> None:
+        can = len(self._pages) > 1
+        self.a_back.setEnabled(can)
+        self.details.set_back_enabled(can)
+
+    def page_back(self, _checked: bool = False) -> None:
+        """Shows the previous page of the details panel; objects closed since then are skipped."""
+        if len(self._pages) > 1:
+            self._pages.pop()
+        while self._pages:
+            page = self._pages.pop()
+            if page[0] == "object":
+                if not self.workspace.is_open(*page[1:]):
+                    continue
+                self.sidebar.refresh(self.workspace.session_names, page[1:])
+                self.show_details(*page[1:])
+            elif page[0] == "help":
+                self.show_help(page[1])
+            elif page[0] == "about":
+                self.show_about()
+            else:
+                self.show_welcome()
+            return
+        self.show_welcome()
 
     def on_link(self, href: str) -> None:
         scheme, _, arg = href.partition(":")
@@ -324,11 +370,21 @@ class MainWindow(QMainWindow):
     # -------------------------------------------------------------- refresh
     def refresh(self, select: Optional[Tuple[str, str]] = None) -> None:
         self.sidebar.refresh(self.workspace.session_names, select)
-        self.interpreter.set_models(self.workspace.session_names("model"))
+        self.interpreter.set_models(self.workspace.session_names("model"), self._filtered_models())
         self.refresh_library()
         n = sum(len(self.workspace.session_names(k)) for k in KIND_BY_KEY)
         total = sum(len(self.repo.names(k)) for k in KIND_BY_KEY)
         self.statusBar().showMessage(f"{n:,} loaded · {total:,} saved")
+
+    def _filtered_models(self):
+        """(filtered model, its PLTS model) for the filtered models open in the Project Explorer."""
+        out = []
+        for n in self.workspace.session_names("filtered_model"):
+            try:
+                out.append((n, self.repo.get("filtered_model", n).model.name))
+            except (KeyError, ValueError):
+                continue
+        return out
 
     def report_problems(self, problems, title: str = "Some objects could not be loaded") -> None:
         if problems:
@@ -396,6 +452,7 @@ class MainWindow(QMainWindow):
         return {
             "open": [[k, n] for k in KIND_BY_KEY for n in self.workspace.session_names(k)],
             "model": self.interpreter.model(), "state": self.interpreter.world(),
+            "filtered_model": self.interpreter.filtered_model(),
             "filters": self.interpreter.chosen_filters(), "formula": self.interpreter.formula_input.text(),
             "history": self.interpreter.formula_input.history[-50:],
             "selected": list(self.current) if self.current else None,
@@ -423,6 +480,8 @@ class MainWindow(QMainWindow):
         it = self.interpreter
         if s.get("model") in self.workspace.session_names("model"):
             it.combo_models.setCurrentText(s["model"])
+            if s.get("filtered_model") in self.workspace.session_names("filtered_model"):
+                it.choose_model(s["filtered_model"], filtered=True)
             self.on_model_changed(it.model())
             if s.get("state"):
                 it.combo_worlds.setCurrentText(s["state"])
@@ -459,6 +518,7 @@ class MainWindow(QMainWindow):
     # --------------------------------------------------------------- details
     def show_details(self, kind: str, name: str) -> None:
         self.current = (kind, name)
+        self._visit(("object", kind, name))
         try:
             obj = self.repo.get(kind, name)
             html = renderers.render(kind, obj, self.theme.colors)
@@ -491,7 +551,12 @@ class MainWindow(QMainWindow):
         start = None
         if self.current and self.current[0] in ("lattice", "twist_structure"):
             start = f"{'Lattice' if self.current[0] == 'lattice' else 'Twist structure'}: {self.current[1]}"
-        CalculatorWindow(self.repo, self, start).show()
+        calc = getattr(self, "calculator", None)
+        if calc is None:
+            self.calculator = CalculatorWindow(self.repo, self, start)
+            self.calculator.show()
+        else:
+            calc.bring_back()     # the one calculator, as it was left (its structure is kept)
 
     # ---------------------------------------------------- create/edit/delete
     @handle_ui_errors
@@ -559,6 +624,11 @@ class MainWindow(QMainWindow):
         else:
             self.interpreter.set_worlds([])
             self.interpreter.set_filters([])
+        try:
+            fm = self._filtered()
+        except (KeyError, ValueError):
+            fm = None
+        self.interpreter.filters.set_fixed(fm.twist_filter.name if fm is not None else "")
         self.last_action = None
         self.result_stack.clear()
         self.refresh_library()
@@ -635,13 +705,31 @@ class MainWindow(QMainWindow):
             html = renderers.global_result(ev, filters, self.only_disagree)
         self.interpreter.show_results(html)
 
+    def _filtered(self):
+        """The chosen filtered model M_F, or None when a PLTS model is chosen."""
+        name = self.interpreter.filtered_model()
+        return self.repo.get("filtered_model", name) if name else None
+
     @handle_ui_errors
     def evaluate_local(self, _checked: bool = False) -> None:
         phi, M = self._inputs(need_world=True)
         w = self.interpreter.world()
+        fm = self._filtered()
+        if fm is not None:
+            ev = evaluate_classical([phi], fm, world=w)[0]
+            self._show(lambda: self._show_classical(ev))
+            self._remember_classical(ev)
+            return
         ev = evaluate_formulas([phi], M, world=w)[0]
         step = explain(phi, M, w)
         self._show(lambda: self._show_single(ev, step))
+        self._remember(ev, step)
+
+    def _show_classical(self, ev) -> None:
+        self.last_results = ("classical", [ev], ev.world)
+        self.result_model = None
+        self.interpreter.show_results(renderers.classical_local_result(ev) if ev.is_local
+                                      else renderers.classical_global_result(ev))
 
     @handle_ui_errors
     def explain_value(self, state: str, text: str) -> None:
@@ -659,9 +747,53 @@ class MainWindow(QMainWindow):
     @handle_ui_errors
     def evaluate_global(self, _checked: bool = False) -> None:
         phi, M = self._inputs(need_world=False)
+        fm = self._filtered()
+        if fm is not None:
+            ev = self._compute(f"Evaluating in {fm.name}…", M,
+                               lambda progress: evaluate_classical([phi], fm, progress=progress)[0])
+            self._show(lambda: self._show_classical(ev))
+            self._remember_classical(ev)
+            return
         ev = self._compute(f"Evaluating in {M.name}…", M,
                            lambda progress: evaluate_formulas([phi], M, progress=progress)[0])
         self._show(lambda: self._show_single(ev))
+        self._remember(ev)
+
+    # ------------------------------------------------------------ history
+    def _remember(self, ev: Evaluation, step=None) -> None:
+        """Adds an evaluation to the History tab (this session only): 'State w of M (w ⊨ᴾ φ) = value'."""
+        M, value = ev.model, tex_pair(ev.value)
+        if ev.is_local:
+            line = (f"State {escape(ev.world.name)} of {escape(M.name)} "
+                    + r"\((" + tex_name(ev.world.name) + r" \pmodels \varphi) = " + value + r"\)")
+        else:
+            line = f"Model {escape(M.name)} " + r"\((M \pmodels \varphi) = " + value + r"\)"
+        self._add_history(line, ev, lambda: self._show_single(ev, step))
+
+    def _remember_classical(self, ev) -> None:
+        """'State w of M_F (w ⊨ φ)' or '(w ⊭ φ)': the classical relation, no pair."""
+        fm = ev.fmodel
+        lhs = tex_name(ev.world.name) if ev.is_local else "M_F"
+        rel = r"\models" if ev.holds else r"\not\models"
+        what = f"State {escape(ev.world.name)} of" if ev.is_local else "Model"
+        line = f"{what} {escape(fm.name)} " + r"\(" + lhs + " " + rel + r" \varphi\)"
+        self._add_history(line, ev, lambda: self._show_classical(ev))
+
+    def _add_history(self, line: str, ev, show) -> None:
+        payload = (self.interpreter.combo_models.value(), ev.world.name if ev.is_local else None,
+                   self.interpreter.formula(), show)
+        self.interpreter.history.add(line, "φ = " + str(ev.formula), payload)
+
+    def show_history_entry(self, payload) -> None:
+        """Shows an evaluation from the History tab again, with its model, state and formula."""
+        choice, world, text, show = payload
+        it = self.interpreter
+        if choice != it.combo_models.value() and it.combo_models.findText(choice) >= 0:
+            it.combo_models.setCurrentText(choice)
+        if world and choice == it.combo_models.value():
+            it.combo_worlds.setCurrentText(world)
+        it.formula_input.setText(text)
+        self._show(show)
 
     def _compute(self, title: str, M, fn):
         """fn(progress): in the background with a progress dialog for large models, directly otherwise."""
@@ -748,6 +880,21 @@ class MainWindow(QMainWindow):
         formulas = [self.repo.get("formula", n) for n in names]
         if not formulas:
             raise ValueError("Tick at least one formula in the library.")
+        fm = self._filtered()
+        if fm is not None:
+            evaluations = self._compute(
+                f"Checking {len(formulas)} formulas in {fm.name}…", M,
+                lambda progress: evaluate_classical([f.formula for f in formulas], fm, [f.name for f in formulas],
+                                                    progress=progress))
+            w = self.interpreter.world()
+            world = M.world(w) if w else None
+
+            def show():
+                self.last_results = ("classical", evaluations, world)
+                self.result_model = None
+                self.interpreter.show_results(renderers.classical_library_result(evaluations, world))
+            self._show(show)
+            return
         evaluations = self._compute(
             f"Checking {len(formulas)} formulas in {M.name}…", M,
             lambda progress: evaluate_formulas([f.formula for f in formulas], M, [f.name for f in formulas],
@@ -778,6 +925,16 @@ class MainWindow(QMainWindow):
                 return latex_export.document(body) if standalone else body
             ExportDialog(f"satisfaction condition for {check.sigma.name}", RESULTS,
                          f"Condition_{check.sigma.name}_{check.model.name}", gen_condition, False, False, self).exec()
+            return
+        if self.last_results[0] == "classical":
+            _, evaluations, world = self.last_results
+            fm = evaluations[0].fmodel
+
+            def gen_classical(_d, _t, standalone):
+                body = latex_export.classical_tex(evaluations, world)
+                return latex_export.document(body) if standalone else body
+            ExportDialog(f"classical results in {fm.name}", RESULTS, f"Classical_{fm.name}", gen_classical,
+                         False, False, self).exec()
             return
         if self.last_results[0] == "library":
             _, evaluations, filters, world = self.last_results

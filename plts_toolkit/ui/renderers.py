@@ -317,7 +317,7 @@ def local_result(ev, filters: Sequence[TwistFilter], explanation=None, back: boo
     """The value at one state, read through each chosen filter, and how it is computed."""
     w = ev.world
     where = _where(ev.model.name, filters, f"State <b>{escape(w.name)}</b> of")
-    lhs = "(" + tex_name(w.name) + r" \models \varphi)"
+    lhs = "(" + tex_name(w.name) + r" \pmodels \varphi)"
     html = "<p class='small'><a href='back:'>← Back to the previous results</a></p>" if back else ""
     html += verdict(lhs, ev.value, filters[0] if len(filters) == 1 else None, where)
     html += _p(M(r"\varphi = " + ev.formula.to_latex()))
@@ -337,7 +337,7 @@ def explanation_html(step, depth: int = 0) -> str:
     """The steps of Definition 3 at one state, as a tree: each subformula, its value and the rule; for
     ⟨a⟩ and [a] the terms R(w, a, v) ⊙ (v ⊨ ψ) of the join (the states are links that explain ψ there)."""
     w = tex_name(step.world.name)
-    head = (M(f"({w} \\models {step.formula.to_latex()})") + " = " + M(tex_pair(step.value))
+    head = (M(f"({w} \\pmodels {step.formula.to_latex()})") + " = " + M(tex_pair(step.value))
             + f" <span class='muted small'>{_KIND_NAMES.get(type(step.formula).__name__, '')}: </span>"
             + f"<span class='small'>{M(step.rule)}</span>")
     body = ""
@@ -349,7 +349,7 @@ def explanation_html(step, depth: int = 0) -> str:
                        + M(r"\bot = " + tex_pair(step.join)) + ("; its negation is " + M(tex_pair(step.value))
                                                                    if box else "") + ".</span>")
         else:
-            head_row = [M("v"), M("R(w,a,v)"), M((r"\tneg" if box else "") + r"(v \models \psi)"), M(r"R \odot \ldots"), ""]
+            head_row = [M("v"), M("R(w,a,v)"), M((r"\tneg" if box else "") + r"(v \pmodels \psi)"), M(r"R \odot \ldots"), ""]
             rows = []
             for t in step.terms:
                 link = f"<a href='{explain_link(t.state.name, str(arg))}' title='Explain ψ at this state'>" \
@@ -382,24 +382,24 @@ def global_result(ev, filters: Sequence[TwistFilter], only_disagree: bool = Fals
     g = ev.value
     if len(filters) == 1:
         F = filters[0]
-        html = verdict(r"M \models \varphi", g, F, where)
+        html = verdict(r"M \pmodels \varphi", g, F, where)
         html += f"<p><b>{ev.count(F):,}</b> of {n:,} states designated</p>"
     else:
-        html = verdict(r"M \models \varphi", g, None, where)
+        html = verdict(r"M \pmodels \varphi", g, None, where)
     labels = _labels(filters)
     disagree = [(w, v) for w, v in items if len({v in F for F in filters}) > 1] if len(filters) > 1 else []
     if len(filters) > 1:
         rows = [[lbl, escape(F.name), _mark(g in F), f"<b>{ev.count(F):,}</b> of {n:,}"]
                 for lbl, F in zip(labels, filters)]
         html += (section("Twist filters side by side")
-                 + _table(["", "Filter", M(r"M \models_F \varphi"), "states designating " + M(r"\varphi")], rows)
+                 + _table(["", "Filter", M(r"M \pmodels_F \varphi"), "states designating " + M(r"\varphi")], rows)
                  + f"<p class='muted'>The filters agree at {n - len(disagree):,} of {n:,} states.</p>")
     shown = disagree if only_disagree and len(filters) > 1 else items
     cells = _Cells(len(shown) if len(shown) <= MATH_CELLS_LIMIT else MATH_CELLS_LIMIT + 1)
     text = str(ev.formula)
     rows = [[f"<a href='{explain_link(w.name, text)}' title='How this value is computed'>{cells.name(w.name)}</a>",
              cells.pair(v)] + [_mark(v in F) for F in filters] for w, v in shown[:RESULT_ROWS]]
-    head = [M("w"), M(r"(w \models \varphi)")] + (["designated"] if len(filters) == 1 else labels)
+    head = [M("w"), M(r"(w \pmodels \varphi)")] + (["designated"] if len(filters) == 1 else labels)
     note = ""
     if len(filters) > 1:
         note = (f"<a href='view:all'>show all {n:,}</a>" if only_disagree
@@ -427,9 +427,9 @@ def library_result(evaluations: Sequence, filters: Sequence[TwistFilter], world=
     labels = _labels(filters)
     if len(filters) > 1:
         html += "<p class='small'>" + " · ".join(f"{lbl} {escape(F.name)}" for lbl, F in zip(labels, filters)) + "</p>"
-    head = ["Formula", M(r"\varphi"), M(r"(M \models \varphi)")]
+    head = ["Formula", M(r"\varphi"), M(r"(M \pmodels \varphi)")]
     if world is not None:
-        head.append(M("(" + tex_name(world.name) + r" \models \varphi)"))
+        head.append(M("(" + tex_name(world.name) + r" \pmodels \varphi)"))
     head += labels if len(filters) > 1 else (["designated"] if filters else [])
     rows = []
     for e in evaluations:
@@ -443,6 +443,67 @@ def library_result(evaluations: Sequence, filters: Sequence[TwistFilter], world=
         html += ("<p class='muted small'>✓ / ✗: whether the filter designates the global value; "
                  "k/n: the states where it designates φ.</p>")
     return html
+
+
+# ------------------------------------------------- classical ⊨ in a filtered model M_F
+def _classical_where(fm, what: str) -> str:
+    return (f"{what} <b>{escape(fm.name)}</b> · the LTS of <b>{escape(fm.model.name)}</b> filtered by "
+            f"<b>{escape(fm.twist_filter.name)}</b> · classical")
+
+
+def _holds(ok: bool) -> str:
+    return f"<span class='mark {'ok' if ok else 'no'}'>{'✓ holds' if ok else '✗ does not hold'}</span>"
+
+
+def _classical_verdict(lhs_tex: str, rhs_tex: str, ok: bool, where: str) -> str:
+    rel = r"\models" if ok else r"\not\models"
+    return (f"<div class='verdict'><div class='muted small'>{where}</div>"
+            f"<div class='big'>{M(lhs_tex + ' ' + rel + ' ' + rhs_tex)}</div><div>{_holds(ok)}</div></div>")
+
+
+def classical_local_result(ev) -> str:
+    """w ⊨ φ in M_F (classical satisfaction of an LTS)."""
+    w = ev.world
+    html = _classical_verdict(tex_name(w.name), r"\varphi", ev.holds,
+                              _classical_where(ev.fmodel, f"State <b>{escape(w.name)}</b> of"))
+    return html + _p(M(r"\varphi = " + ev.formula.to_latex()))
+
+
+def classical_global_result(ev) -> str:
+    """M_F ⊨ φ, and the states where φ holds (the first RESULT_ROWS)."""
+    worlds = list(ev.fmodel.worlds)
+    n, k = len(worlds), len(ev.states)
+    html = _classical_verdict("M_F", r"\varphi", ev.holds, _classical_where(ev.fmodel, f"All {n:,} states of"))
+    html += _p(M(r"\varphi = " + ev.formula.to_latex()))
+    html += f"<p><b>{k:,}</b> of {n:,} states satisfy " + M(r"\varphi") + "</p>"
+    shown = worlds[:RESULT_ROWS]
+    cells = _Cells(len(shown))
+    html += section("States") + _table([M("w"), M(r"w \models \varphi")],
+                                       [[cells.name(w.name), _mark(w in ev.states)] for w in shown])
+    if n > RESULT_ROWS:
+        html += f"<p class='muted'>First {RESULT_ROWS} of {n:,} states; Export report… lists all.</p>"
+    return html
+
+
+def classical_library_result(evaluations: Sequence, world=None) -> str:
+    """Several saved formulas checked classically in one filtered model."""
+    if not evaluations:
+        return "<p class='muted'>Tick the formulas to check in the library.</p>"
+    fm = evaluations[0].fmodel
+    n = len(fm.worlds)
+    html = f"<div class='muted small'>{_classical_where(fm, f'{len(evaluations)} formulas in')}</div>"
+    head = ["Formula", M(r"\varphi"), M(r"M_F \models \varphi")]
+    if world is not None:
+        head.append(M(tex_name(world.name) + r" \models \varphi"))
+    head.append("states")
+    rows = []
+    for e in evaluations:
+        row = [f"<b>{escape(e.name)}</b>", M(e.formula.to_latex()), _mark(e.holds)]
+        if world is not None:
+            row.append(_mark(e.holds_at(world)))
+        rows.append(row + [f"<span class='muted small'>{len(e.states):,}/{n:,}</span>"])
+    return html + _table(head, rows) + ("<p class='muted small'>✓ / ✗: whether φ holds; "
+                                        "k/n: the states where it holds.</p>")
 
 
 def formula(f, c: Colors) -> str:
@@ -463,7 +524,7 @@ def condition_result(check) -> str:
     bad = [r for r in rows_all if not r.holds]
     n = len(rows_all)
     sigma = check.sigma
-    equation = M(r"(M'|_\sigma, w \models \varphi) = (M', w \models \sigma(\varphi))")
+    equation = M(r"(M'|_\sigma, w \pmodels \varphi) = (M', w \pmodels \sigma(\varphi))")
     outcome = "holds at all" if not bad else f"fails at {len(bad):,} of"
     html = (f"<div class='verdict'><div class='muted small'>Satisfaction condition for <b>{escape(sigma.name)}</b> "
             f"in <b>{escape(check.model.name)}</b></div>"
@@ -476,7 +537,7 @@ def condition_result(check) -> str:
     rows = [[cells.name(r.state.name), cells.pair(r.reduct_value), cells.pair(r.translated_value), _mark(r.holds)]
             for r in shown]
     html += section("States" if not bad else "States where the two sides differ") + _table(
-        [M("w"), M(r"(M'|_\sigma, w \models \varphi)"), M(r"(M', w \models \sigma(\varphi))"), "equal"], rows)
+        [M("w"), M(r"(M'|_\sigma, w \pmodels \varphi)"), M(r"(M', w \pmodels \sigma(\varphi))"), "equal"], rows)
     if len(bad or rows_all) > RESULT_ROWS:
         html += f"<p class='muted'>First {RESULT_ROWS} of {len(bad or rows_all):,}; Export report… lists all.</p>"
     return html
@@ -497,15 +558,15 @@ def render(kind: str, obj: Any, colors: Colors) -> str:
 # ------------------------------------------------------------------ help
 LEGEND = [  # button, what to type, name, meaning
     (r"\Box", "[a]", "Box", r"[a]\varphi = \neg\langle a\rangle\neg\varphi"),
-    (r"\Diamond", "&lt;a&gt;", "Diamond", r"(w \models \langle a\rangle\varphi) = "
-                                          r"\tbigjoin_{v \in W} R(w,a,v) \odot (v \models \varphi)"),
-    (r"\neg", "~", "Negation", r"(w \models \neg\varphi) = \tneg(w \models \varphi)"),
+    (r"\Diamond", "&lt;a&gt;", "Diamond", r"(w \pmodels \langle a\rangle\varphi) = "
+                                          r"\tbigjoin_{v \in W} R(w,a,v) \odot (v \pmodels \varphi)"),
+    (r"\neg", "~", "Negation", r"(w \pmodels \neg\varphi) = \tneg(w \pmodels \varphi)"),
     (r"\limp", "-&gt;", "Implication", r"\varphi \limp \psi = \neg(\varphi \wedge \neg\psi)"),
     (r"\liff", "&lt;-&gt;", "Equivalence", r"\varphi \liff \psi = (\varphi \limp \psi) \wedge (\psi \limp \varphi)"),
-    (r"\wedge", "&amp;", "Conjunction", r"(w \models \varphi \wedge \psi) = (w \models \varphi) \tmeet (w \models \psi)"),
+    (r"\wedge", "&amp;", "Conjunction", r"(w \pmodels \varphi \wedge \psi) = (w \pmodels \varphi) \tmeet (w \pmodels \psi)"),
     (r"\vee", "|", "Disjunction", r"\varphi \vee \psi = \neg(\neg\varphi \wedge \neg\psi)"),
-    (r"\bot", "0 or BOT", "Bottom", r"(w \models \bot) = (0, 1)"),
-    (r"\top", "1 or TOP", "Top", r"\top = \neg\bot, \ (w \models \top) = (1, 0)"),
+    (r"\bot", "0 or BOT", "Bottom", r"(w \pmodels \bot) = (0, 1)"),
+    (r"\top", "1 or TOP", "Top", r"\top = \neg\bot, \ (w \pmodels \top) = (1, 0)"),
 ]
 
 
@@ -539,10 +600,12 @@ DEFINITIONS = r"""
     \(R : W \times \mathrm{Act} \times W \to A^2\) and \(V : W \times \mathrm{Prop} \to A^2\); anything not given is
     \((0, 1)\).</p>
     <h3>Satisfaction (Definition 3 and (1))</h3>
-    \[(w \models \bot) = (0,1) \qquad (w \models p) = V(w,p) \qquad (w \models \neg\varphi) = \tneg(w \models \varphi)\]
-    \[(w \models \varphi \wedge \varphi') = (w \models \varphi) \tmeet (w \models \varphi') \qquad
-      (w \models \langle a\rangle\varphi) = \tbigjoin_{v \in W} \big(R(w,a,v) \odot (v \models \varphi)\big)\]
-    \[(M \models \varphi) = \tbigmeet_{w \in W} (w \models \varphi)\]
+    <p>\(\pmodels\) is the paraconsistent satisfaction of a PLTS (its values are in \(A^2\)); \(\models\) is
+    reserved for the classical satisfaction of an LTS.</p>
+    \[(w \pmodels \bot) = (0,1) \qquad (w \pmodels p) = V(w,p) \qquad (w \pmodels \neg\varphi) = \tneg(w \pmodels \varphi)\]
+    \[(w \pmodels \varphi \wedge \varphi') = (w \pmodels \varphi) \tmeet (w \pmodels \varphi') \qquad
+      (w \pmodels \langle a\rangle\varphi) = \tbigjoin_{v \in W} \big(R(w,a,v) \odot (v \pmodels \varphi)\big)\]
+    \[(M \pmodels \varphi) = \tbigmeet_{w \in W} (w \pmodels \varphi)\]
     <p>Abbreviations: \(\top = \neg\bot\), \(\varphi \vee \varphi' = \neg(\neg\varphi \wedge \neg\varphi')\),
     \(\varphi \limp \varphi' = \neg(\varphi \wedge \neg\varphi')\),
     \(\varphi \liff \varphi' = (\varphi \limp \varphi') \wedge (\varphi' \limp \varphi)\),
@@ -554,9 +617,13 @@ DEFINITIONS = r"""
       <li><b>Signature</b> \(\Sigma = (\mathrm{Prop}, \mathrm{Act})\) and <b>signature morphisms</b>
           \(\sigma = (f, g) : \Sigma \to \Sigma'\); a <b>frame</b> is \((W, w_0, R)\) and a <b>PLTS model</b> adds
           \(V\).</li>
-      <li><b>Filtered model</b>: keeps the transitions and propositions whose value is in \(F \times A\).</li>
+      <li><b>Filtered model</b> \(M_F\): the LTS that keeps the transitions and propositions whose value is in
+          \(F \times A\). It is evaluated with the classical satisfaction \(\models\) (choose it in the
+          Satisfaction panel): \(w \models p\) iff \(V(w,p) \in F \times A\); \(\neg\), \(\wedge\) as usual;
+          \(w \models \langle a\rangle\varphi\) iff \(v \models \varphi\) for some \(v\) with
+          \(R(w,a,v) \in F \times A\); \(M_F \models \varphi\) iff \(w \models \varphi\) for every \(w\).</li>
       <li><b>Reduct</b> \(M'|_\sigma\): \(R(w,a,v) = R'(w,g(a),v)\), \(V(w,p) = V'(w, f(p))\), and
-          \((M'|_\sigma \models \varphi) = (M' \models \sigma(\varphi))\).</li>
+          \((M'|_\sigma \pmodels \varphi) = (M' \pmodels \sigma(\varphi))\).</li>
       <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\) (optional), \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
           a <b>model morphism</b> also has \(V(w,p) \tleq V'(h(w), p)\).</li>
     </ul>"""
@@ -602,6 +669,7 @@ SHORTCUTS = [
     ("Ctrl+S in the formula field", "Save the formula to the library"),
     ("Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z)", "Undo / redo in the frame and model editors"),
     ("Ctrl+= / Ctrl+- / Ctrl+0", "Larger / smaller / default text"), ("Ctrl+Shift+D", "Light / dark theme"),
+    ("Alt+Left (⌘[ on macOS)", "Back to the previous page of the details panel"),
     ("F5", "Re-read the files from disk"), ("Esc", "Close the notice at the top of the window"),
 ]
 

@@ -509,7 +509,7 @@ def results_tex(formula, model: Model, values: Dict[World, tuple], filters=None,
     if world is not None:
         v = values[world]
         out += _section("Value at the state " + _m(tex_name(world.name)))
-        out += "\\[ (" + tex_name(world.name) + r"\models\varphi) \;=\; " + tex_pair(v) + " \\]\n"
+        out += "\\[ (" + tex_name(world.name) + r"\pmodels\varphi) \;=\; " + tex_pair(v) + " \\]\n"
         if filters:
             rows = [[_m(lbl), tex_text(F.name), "\\yes" if v in F else "\\no"] for lbl, F in zip(labels, filters)]
             out += _table(["", "Twist filter", "designated"], rows, "llc")
@@ -517,13 +517,13 @@ def results_tex(formula, model: Model, values: Dict[World, tuple], filters=None,
 
     g = T.meet_all(values.values())
     out += _section("Global value")
-    out += r"\[ (M\models\varphi) \;=\; \tbigmeet_{w\in W}(w\models\varphi) \;=\; " + tex_pair(g) + r" \]" + "\n"
+    out += r"\[ (M\pmodels\varphi) \;=\; \tbigmeet_{w\in W}(w\pmodels\varphi) \;=\; " + tex_pair(g) + r" \]" + "\n"
     if len(filters) == 1:
         F = filters[0]
         inside = sum(1 for v in values.values() if v in F)
         out += ("With the twist filter " + tex_text(F.name) + ": "
-                + ("\\yes\\ $M\\models_F\\varphi$, the global value is designated."
-                   if g in F else "\\no\\ $M\\not\\models_F\\varphi$, the global value is not designated."))
+                + ("\\yes\\ $M\\pmodels_F\\varphi$, the global value is designated."
+                   if g in F else "\\no\\ $M\\not\\pmodels_F\\varphi$, the global value is not designated."))
         out += (f"\n\n$\\varphi$ is designated at {inside:,} of {n:,} states"
                 + (" (all of them)." if inside == n else "."))
     elif filters:
@@ -540,7 +540,7 @@ def results_tex(formula, model: Model, values: Dict[World, tuple], filters=None,
         out += _section("Twist filters side by side")
         rows = [[_m(lbl), tex_text(F.name), "\\yes" if g in F else "\\no",
                  f"{sum(1 for v in values.values() if v in F):,} of {n:,}"] for lbl, F in zip(labels, filters)]
-        out += _table(["", "Twist filter", r"$M\models_F\varphi$", "states designating $\\varphi$"], rows, "llcr")
+        out += _table(["", "Twist filter", r"$M\pmodels_F\varphi$", "states designating $\\varphi$"], rows, "llcr")
         agree = agreement(values, filters)
         out += (f"The filters agree at {agree:,} of {n:,} states"
                 + (" (all of them)." if agree == n else
@@ -554,7 +554,7 @@ def results_tex(formula, model: Model, values: Dict[World, tuple], filters=None,
             style = (lambda w: "fill=accent!25, draw=accent, thick" if values[w] in F else "")
             caption = r"Shaded: the states where $\varphi$ is designated. "
         out += _figure("Diagram", _graph_tikz(model, True, node_style=style, note=lambda w: _m(tex_pair(values[w])))
-                       + "{\\small\\color{muted} " + caption + "Under each state: $(w\\models\\varphi)$.}\n")
+                       + "{\\small\\color{muted} " + caption + "Under each state: $(w\\pmodels\\varphi)$.}\n")
 
     if len(filters) == 1:
         outside = [w.name for w, v in values.items() if v not in filters[0]]
@@ -568,14 +568,14 @@ def results_tex(formula, model: Model, values: Dict[World, tuple], filters=None,
             out += _section("States where the filters disagree")
             rows = [[_m(tex_name(w.name)), _m(tex_pair(values[w]))]
                     + [("\\yes" if values[w] in F else "\\no") for F in filters] for w in differ]
-            out += _table([_m("w"), _m(r"(w\models\varphi)")] + [_m(lbl) for lbl in labels], rows,
+            out += _table([_m("w"), _m(r"(w\pmodels\varphi)")] + [_m(lbl) for lbl in labels], rows,
                           "lc" + "c" * len(filters))
 
     out += _section("Value at every state")
     if len(filters) == 1:
-        head = [_m("w"), _m(r"(w\models\varphi)"), "designated"]
+        head = [_m("w"), _m(r"(w\pmodels\varphi)"), "designated"]
     else:
-        head = [_m("w"), _m(r"(w\models\varphi)")] + [_m(lbl) for lbl in labels]
+        head = [_m("w"), _m(r"(w\pmodels\varphi)")] + [_m(lbl) for lbl in labels]
     rows = [[_m(tex_name(w.name)), _m(tex_pair(v))] + [("\\yes" if v in F else "\\no") for F in filters]
             for w, v in values.items()]
     return out + _table(head, rows, "lc" + "c" * len(filters))
@@ -602,9 +602,9 @@ def library_tex(evaluations: Sequence, filters=None, world: Optional[World] = No
                   [[tex_text(e.name), _m(e.formula.to_latex())] for e in evaluations], "ll")
 
     out += _section("Results")
-    head = ["Name", _m(r"(M\models\varphi)")]
+    head = ["Name", _m(r"(M\pmodels\varphi)")]
     if world is not None:
-        head.append(_m("(" + tex_name(world.name) + r"\models\varphi)"))
+        head.append(_m("(" + tex_name(world.name) + r"\pmodels\varphi)"))
     head += [_m(lbl) for lbl in labels] if len(filters) > 1 else (["designated"] if filters else [])
     rows = []
     for e in evaluations:
@@ -617,13 +617,51 @@ def library_tex(evaluations: Sequence, filters=None, world: Optional[World] = No
     out += _table(head, rows, "ll" + ("c" if world is not None else "") + "c" * len(filters))
     if filters:
         out += ("{\\small\\color{muted} \\yes\\ / \\no: whether the filter designates the global value "
-                "($M\\models_F\\varphi$); $k/n$: the number of states where it designates $\\varphi$.}\n")
+                "($M\\pmodels_F\\varphi$); $k/n$: the number of states where it designates $\\varphi$.}\n")
 
     if n <= MAX_TIKZ_STATES and len(evaluations) <= 8:
         out += _section("Values at every state")
         head = [_m("w")] + [tex_text(e.name) for e in evaluations]
         rows = [[_m(tex_name(w.name))] + [_m(tex_pair(e.values[w])) for e in evaluations] for w in M_.worlds]
         out += _table(head, rows, "l" + "c" * len(evaluations))
+    return out
+
+
+def classical_tex(evaluations: Sequence, world: Optional[World] = None) -> str:
+    """Classical satisfaction ⊨ in the LTS M_F of a filtered model, for one or several formulas
+    (core.logic.classical.ClassicalEvaluation objects, global); `world` adds w ⊨ φ at that state."""
+    fm = evaluations[0].fmodel
+    worlds = list(fm.worlds)
+    n = len(worlds)
+    yes_no = (lambda ok: "\\yes" if ok else "\\no")
+    out = _header("Classical satisfaction", fm.name)
+    out += _facts([("Filtered model", tex_text(fm.name)), ("PLTS", tex_text(fm.model.name)),
+                   ("Twist filter", tex_text(fm.twist_filter.name)), ("States", f"{n:,}"),
+                   ("Semantics", r"classical $\models$ in the LTS $M_F$")])
+    out += ("{\\small\\color{muted} $M_F$ keeps the transitions and propositions whose value is in the twist "
+            "filter $F$; $w\\models\\langle a\\rangle\\varphi$ iff some $a$-successor of $w$ in $M_F$ satisfies "
+            "$\\varphi$, and $M_F\\models\\varphi$ iff every state does.}\n")
+    if len(evaluations) == 1 and evaluations[0].name == "":
+        e = evaluations[0]
+        out += "\\[ \\varphi \\;=\\; " + e.formula.to_latex() + " \\]\n"
+        if world is not None:
+            rel = r"\models" if e.holds_at(world) else r"\not\models"
+            out += "\\[ " + tex_name(world.name) + " " + rel + r" \varphi \]" + "\n"
+        rel = r"\models" if e.holds else r"\not\models"
+        out += "\\[ M_F " + rel + r" \varphi \]" + "\n"
+        out += f"$\\varphi$ holds at {len(e.states):,} of {n:,} states.\n"
+        out += _section("States")
+        out += _table([_m("w"), _m(r"w\models\varphi")],
+                      [[_m(tex_name(w.name)), yes_no(w in e.states)] for w in worlds], "lc")
+        return out
+    out += _section("Formulas")
+    out += _table(["Name", _m(r"\varphi")],
+                  [[tex_text(e.name), _m(e.formula.to_latex())] for e in evaluations], "ll")
+    out += _section("Results")
+    head = ["Name", _m(r"M_F\models\varphi")] + ([_m(tex_name(world.name) + r"\models\varphi")] if world else [])
+    rows = [[tex_text(e.name), yes_no(e.holds)] + ([yes_no(e.holds_at(world))] if world else [])
+            + [f"{len(e.states):,}/{n:,}"] for e in evaluations]
+    out += _table(head + ["states"], rows, "lc" + ("c" if world else "") + "r")
     return out
 
 
@@ -650,13 +688,13 @@ def condition_tex(check) -> str:
     out += ("\\[ \\varphi \\;=\\; " + check.formula.to_latex() + " \\qquad \\sigma(\\varphi) \\;=\\; "
             + check.translated.to_latex() + " \\]\n")
     out += _section("Result")
-    out += r"\[ (M'|_\sigma, w\models\varphi) \;=\; (M', w\models\sigma(\varphi)) \]" + "\n"
+    out += r"\[ (M'|_\sigma, w\pmodels\varphi) \;=\; (M', w\pmodels\sigma(\varphi)) \]" + "\n"
     out += (f"\\yes\\ holds at all {n:,} states." if not bad else
             f"\\no\\ fails at {len(bad):,} of {n:,} states.") + "\n"
     out += _section("Values at every state" if not bad else "States where the two sides differ")
     rows = [[_m(tex_name(r.state.name)), _m(tex_pair(r.reduct_value)), _m(tex_pair(r.translated_value)),
              "\\yes" if r.holds else "\\no"] for r in (bad or check.rows)]
-    return out + _table([_m("w"), _m(r"(M'|_\sigma, w\models\varphi)"), _m(r"(M', w\models\sigma(\varphi))"),
+    return out + _table([_m("w"), _m(r"(M'|_\sigma, w\pmodels\varphi)"), _m(r"(M', w\pmodels\sigma(\varphi))"),
                          "equal"], rows, "lccc")
 
 

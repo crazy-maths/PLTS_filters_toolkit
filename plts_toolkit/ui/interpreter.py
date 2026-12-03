@@ -2,15 +2,16 @@
 
 Several twist filters can be chosen at once: the results then show them side by side. The formula
 library (left of the results) lists the saved formulas of the model's signature; ticked formulas are
-checked together.
+checked together. Its History tab keeps the last evaluations of this session (not saved).
 """
 
+import html as html_lib
 from typing import Iterable, List, Sequence, Tuple
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMenu, QPushButton, QSizePolicy, QSplitter,
-                             QVBoxLayout, QWidget)
+                             QTabWidget, QVBoxLayout, QWidget)
 
 from plts_toolkit.ui.math_view import MathView
 from plts_toolkit.ui.widgets import HistoryLineEdit, SearchableCombo, button, label, set_role
@@ -48,7 +49,14 @@ class FilterPicker(QPushButton):
         self.setMenu(self.menu_)
         self._names: List[str] = []
         self._checked: List[str] = []
+        self._fixed = ""          # the twist filter of a filtered model: shown, not chosen
         self._rebuild()
+
+    def set_fixed(self, name: str) -> None:
+        """For a filtered model M_F the filter is part of the model: the picker shows it and is disabled."""
+        self._fixed = name
+        self.setEnabled(not name)
+        self._update_text()
 
     def set_filters(self, names: Sequence[str]) -> None:
         self._names = list(names)
@@ -90,6 +98,11 @@ class FilterPicker(QPushButton):
 
     def _update_text(self) -> None:
         chosen = self.selected()
+        if self._fixed:
+            self.setText(self.fontMetrics().elidedText(f"{self._fixed} (of the filtered model)",
+                                                       Qt.TextElideMode.ElideRight, max(self.width() - 44, 80)))
+            self.setToolTip(f"Filtered models use their own twist filter: {self._fixed}")
+            return
         if not chosen:
             text = "No filter"
         elif len(chosen) == 1:
@@ -116,7 +129,6 @@ class LibraryPanel(QWidget):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 4, 0)
-        lay.addWidget(label("Formula library", "section"))
         self.info = label("", "hint")
         lay.addWidget(self.info)
         self.list = QListWidget()
@@ -205,6 +217,45 @@ class LibraryPanel(QWidget):
             self.delete_requested.emit(self.current())
 
 
+class HistoryPanel(QWidget):
+    """The last evaluations of this session, newest first: one short line each; click to show it again.
+    Kept in memory only (nothing is saved between sessions)."""
+    SIZE = 10
+    entry_requested = pyqtSignal(object)    # the entry's payload, as given to add()
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 4, 4, 0)
+        self.view = MathView(placeholder="Evaluated formulas appear here.")
+        self.view.setAccessibleName("Evaluation history")
+        self.view.link_activated.connect(self._clicked)
+        lay.addWidget(self.view, 1)
+        self.entries: List[Tuple[str, str, object]] = []     # (html line, tooltip, payload), newest first
+
+    def add(self, line: str, tip: str, payload: object) -> None:
+        """Adds a line (HTML with \(…\) math) on top, with a plain-text tooltip (the formula);
+        the same line and tooltip again moves that entry to the top instead."""
+        self.entries = [(line, tip, payload)] + [e for e in self.entries if e[:2] != (line, tip)]
+        del self.entries[self.SIZE:]
+        self._render()
+
+    def clear(self) -> None:
+        self.entries = []
+        self._render()
+
+    def _render(self) -> None:
+        self.view.set_html("".join(
+            f"<div style='padding:3px 0' title='{html_lib.escape(tip, quote=True)}'>"
+            f"<a href='hist:{i}' style='color:inherit;font-weight:400'>{line}</a></div>"
+            for i, (line, tip, _) in enumerate(self.entries)))
+
+    def _clicked(self, href: str) -> None:
+        scheme, _, arg = href.partition(":")
+        if scheme == "hist" and arg.isdigit() and int(arg) < len(self.entries):
+            self.entry_requested.emit(self.entries[int(arg)][2])
+
+
 class InterpreterWidget(QWidget):
     local_requested = pyqtSignal()
     global_requested = pyqtSignal()
@@ -222,7 +273,8 @@ class InterpreterWidget(QWidget):
         row = QHBoxLayout()
         self.combo_models, self.combo_worlds = SearchableCombo(), SearchableCombo()
         self.filters = FilterPicker()
-        for text, combo, name in (("PLTS:", self.combo_models, "Model"), ("State:", self.combo_worlds, "State"),
+        self._filtered: dict = {}     # list text → (filtered model, its PLTS model)
+        for text, combo, name in (("Model:", self.combo_models, "Model"), ("State:", self.combo_worlds, "State"),
                                   ("Filters:", self.filters, "Twist filters")):
             lbl = label(text, wrap=False)
             lbl.setBuddy(combo)
@@ -279,10 +331,17 @@ class InterpreterWidget(QWidget):
         layout.addLayout(buttons)
 
         self.library = LibraryPanel()
+        self.history = HistoryPanel()
+        self.side_tabs = QTabWidget()
+        self.side_tabs.setDocumentMode(True)
+        self.side_tabs.addTab(self.library, "Library")
+        self.side_tabs.addTab(self.history, "History")
+        self.side_tabs.setTabToolTip(0, "Saved formulas of the model's signature")
+        self.side_tabs.setTabToolTip(1, f"The last {HistoryPanel.SIZE} evaluations of this session (not saved)")
         self.result = MathView(placeholder="Results appear here.")
         self.result.setAccessibleName("Results")
         split = QSplitter(Qt.Orientation.Horizontal)
-        split.addWidget(self.library)
+        split.addWidget(self.side_tabs)
         split.addWidget(self.result)
         split.setStretchFactor(0, 1)
         split.setStretchFactor(1, 3)
@@ -316,11 +375,23 @@ class InterpreterWidget(QWidget):
         self.result.set_html(html)
         self.btn_export.setEnabled(bool(html))
 
-    def set_models(self, names: List[str]) -> None:
-        before = self.model()
-        self.combo_models.set_items(names)
-        if self.model() != before or not names:
+    FILTERED = "Filtered · "     # list prefix of filtered models (classical ⊨ in the LTS M_F)
+
+    def set_models(self, names: List[str], filtered: Sequence[Tuple[str, str]] = ()) -> None:
+        """PLTS models, then filtered models (name, its PLTS model): these are evaluated classically."""
+        before = self.combo_models.value()
+        self._filtered = {self.FILTERED + fm: (fm, m) for fm, m in filtered}
+        self.combo_models.set_items(list(names) + list(self._filtered))
+        if self.combo_models.value() != before or not names:
             self.model_changed.emit(self.model())
+
+    def filtered_model(self) -> str:
+        """The chosen filtered model ('' if a PLTS model is chosen)."""
+        entry = self._filtered.get(self.combo_models.value())
+        return entry[0] if entry else ""
+
+    def choose_model(self, name: str, filtered: bool = False) -> None:
+        self.combo_models.setCurrentText(self.FILTERED + name if filtered else name)
 
     def set_worlds(self, names: List[str], initial: str = "") -> None:
         self.combo_worlds.set_items(names, keep=initial if self.combo_worlds.value() not in names else None)
@@ -329,7 +400,9 @@ class InterpreterWidget(QWidget):
         self.filters.set_filters(names)
 
     def model(self) -> str:
-        return self.combo_models.value()
+        """The chosen PLTS model; for a filtered model M_F, the PLTS model M it is built from."""
+        value = self.combo_models.value()
+        return self._filtered[value][1] if value in self._filtered else value
 
     def world(self) -> str:
         return self.combo_worlds.value()

@@ -61,9 +61,9 @@ They are listed in [`requirements.txt`](requirements.txt) (and in `pyproject.tom
 - **Git**, to clone the repository and to update it with `git pull`. Downloading the ZIP works without it.
 - **A LaTeX distribution with `pdflatex`**, only for the *Save and compile PDF* button of the LaTeX export. The `.tex` files are written without it and can be compiled elsewhere, for example on [Overleaf](https://www.overleaf.com).
   - **Windows:** [MiKTeX](https://miktex.org/download) (developed with MiKTeX 26.2, pdfTeX 4.26; MiKTeX installs missing packages on first use).
-  - **macOS:** [MacTeX](https://www.tug.org/mactex/), or the smaller BasicTeX: `brew install --cask basictex`, then `sudo tlmgr install stmaryrd lm microtype booktabs pgf`.
+  - **macOS:** [MacTeX](https://www.tug.org/mactex/), or the smaller BasicTeX: `brew install --cask basictex`, then `sudo tlmgr install stmaryrd units lm microtype booktabs pgf`.
   - **Linux:** TeX Live. On Debian/Ubuntu: `sudo apt install texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern`. On Fedora: `sudo dnf install texlive-scheme-medium`.
-  - The reports use the LaTeX packages `amsmath`, `amssymb`, `array`, `booktabs`, `longtable`, `geometry`, `hyperref`, `lmodern`, `microtype`, `xcolor`, `tikz` (libraries `arrows.meta`, `automata`, `positioning`) and, when present, `stmaryrd`.
+  - The reports use the LaTeX packages `amsmath`, `amssymb`, `array`, `booktabs`, `longtable`, `geometry`, `hyperref`, `lmodern`, `microtype`, `xcolor`, `tikz` (libraries `arrows.meta`, `automata`, `positioning`) and, when present, `stmaryrd` and `nicefrac` (from the `units` bundle); without them a built-in fallback is used.
   - The app finds `pdflatex` on the `PATH` and in the usual installation folders.
 
 ## Installation
@@ -218,18 +218,18 @@ The toolkit follows an institution-theoretic view of PLTSs, parameterised by a t
 - **Signatures** $\Sigma = (Prop, Act)$ and **signature morphisms** $\sigma = (f, g)$.
 - **Frames:** a non-empty set of states $W$, an initial state and weighted transitions $R : W \times Act \times W \to A^2$; transitions that are not given have value $(0, 1)$.
 - **PLTS models:** a frame plus a valuation $V : W \times Prop \to A^2$ (several models can share one frame), as in Definition 2 of the theory.
-- **Filtered models:** the crisp model keeping the transitions and propositions whose value lies in a twist filter.
+- **Filtered models:** the crisp model (an LTS) $M_F$ keeping the transitions and propositions whose value lies in a twist filter. Filtered models open in the Project Explorer are listed in the Satisfaction panel (*Filtered · name*) and are evaluated with the **classical satisfaction** $\models$: $w \models p$ iff $V(w, p) \in F \times A$, $\neg$ and $\wedge$ as usual, $w \models \langle a\rangle\varphi$ iff some $a$-successor in $M_F$ satisfies $\varphi$, and $M_F \models \varphi$ iff every state does. Their filter is fixed, so the *Filters* button is disabled. The results show ✓/✗ per state; library checks, the history and the LaTeX report work as for PLTS models.
 - **Reducts** of frames and models along a signature morphism.
 - **Frame and model morphisms**, with every violated condition reported.
 
 ### 3. Satisfaction, Filters Side by Side and the Formula Library
 
 - **Formulas:** `[a]φ` (box), `<a>φ` (diamond), `~` (negation), `&` (weak meet), `|` (weak join), `->` (material implication, right associative), `<->` (material equivalence), `1`/`TOP`, `0`/`BOT`.
-- **Local satisfaction:** the value $(w \models \varphi)$ at a state. **Global satisfaction:** $(M \models \varphi)$, the meet of the values over all states.
-- **Twist filters side by side.** In a paraconsistent setting, whether a value counts as true depends on the filter. The *Filters* button of the Satisfaction panel takes none, one or several twist filters (*All (compare)* picks every filter on the model's lattice). With several, the results put them side by side: for each filter whether it designates the global value ($M \models_F \varphi$) and at how many states it designates $\varphi$, how many states the filters agree on, and a ✓/✗ column per filter for every state. Changing the filters re-reads the results at once, without evaluating again. *Show only the states where the filters disagree* lists just those states (and the LaTeX report has a section for them).
+- **Local satisfaction:** the value $(w \models^{P} \varphi)$ at a state. **Global satisfaction:** $(M \models^{P} \varphi)$, the meet of the values over all states.
+- **Twist filters side by side.** In a paraconsistent setting, whether a value counts as true depends on the filter. The *Filters* button of the Satisfaction panel takes none, one or several twist filters (*All (compare)* picks every filter on the model's lattice). With several, the results put them side by side: for each filter whether it designates the global value ($M \models^{P}_F \varphi$) and at how many states it designates $\varphi$, how many states the filters agree on, and a ✓/✗ column per filter for every state. Changing the filters re-reads the results at once, without evaluating again. *Show only the states where the filters disagree* lists just those states (and the LaTeX report has a section for them).
 - **How a value is computed.** Local satisfaction shows, under the value, the steps of the definition at that state as a tree: each subformula with its value and the rule used; for $\langle a\rangle\psi$ and $[a]\psi$ a table of the successors $v$ with $R(w, a, v)$, the value of $\psi$ at $v$ (negated for $[a]$), their product $\odot$, and which successors give the join. Click a state in the global results, or a successor in such a table, to see how its value is computed there; *← Back* returns to the previous results.
 - **Formula library.** *Save to library…* (Ctrl+S in the formula box) keeps the typed formula with a name and an optional description, as a sentence of the model's signature Σ: it may use only the propositions and actions of Σ, and it can be checked in every model of Σ. The library next to the results lists the formulas of the current model's signature; double-click one to use it, or tick several and press *Check ticked* to evaluate them together: one row per formula with its global value, its value at the chosen state, and, per filter, ✓/✗ and the number of designating states. Saved formulas also appear under *Signatures → Formulas* (File → Load), with a details page and a LaTeX export, and a signature cannot be deleted while formulas use it.
-- **Sentences along signature morphisms.** *Translate…* in the library turns a saved formula $\varphi$ of $\Sigma$ into $\sigma(\varphi)$ along a signature morphism $\sigma : \Sigma \to \Sigma'$ and saves it for $\Sigma'$. **Tools → Satisfaction condition…** checks $(M'|_\sigma, w \models \varphi) = (M', w \models \sigma(\varphi))$ at every state of a $\Sigma'$-model $M'$: the value in the reduct against the value of the translation, with a LaTeX report.
+- **Sentences along signature morphisms.** *Translate…* in the library turns a saved formula $\varphi$ of $\Sigma$ into $\sigma(\varphi)$ along a signature morphism $\sigma : \Sigma \to \Sigma'$ and saves it for $\Sigma'$. **Tools → Satisfaction condition…** checks $(M'|_\sigma, w \models^{P} \varphi) = (M', w \models^{P} \sigma(\varphi))$ at every state of a $\Sigma'$-model $M'$: the value in the reduct against the value of the translation, with a LaTeX report.
 
 ### 4. Large Models
 
@@ -249,7 +249,7 @@ valuation     state, proposition, t, f
 
 ### 5. Algebra Calculator
 
-Evaluate expressions in a lattice or a twist structure, e.g. `1/2 -> 0` or `(1, 1/2) * ~(1/2, 0)`, with `&` `|` `->` `=>` `<->` `*` `~`, `kmeet`/`kjoin`, `<=` (truth order) and `<=k` (knowledge order); check membership in a filter; and view the operation table of any operation (Tools → Algebra calculator, Ctrl+K).
+Evaluate expressions in a lattice or a twist structure, e.g. `1/2 -> 0` or `(1, 1/2) * ~(1/2, 0)`, with `&` `|` `->` `=>` `<->` `*` `~`, `kmeet`/`kjoin`, `<=` (truth order) and `<=k` (knowledge order); check membership in a filter; and view the operation table of any operation (Tools → Algebra calculator, Ctrl+K). There is one calculator window: it stays above the main window and is minimized and restored with it, and Ctrl+K brings it back as you left it.
 
 ### 6. User Interface and Storage
 
@@ -258,7 +258,9 @@ Evaluate expressions in a lattice or a twist structure, e.g. `1/2 -> 0` or `(1, 
 - **It remembers where you were:** closing the window keeps the objects open in the Project Explorer, the chosen PLTS, state and filters, the formula and its history, and they are back at the next start. *File → Open recent* lists the last ten objects loaded or created.
 - **Few pop-ups:** remarks and errors appear in a bar at the top of the window (information disappears by itself, warnings and errors stay until closed with ✕ or Esc, with *Details* when there is a list); in dialogs they appear above the buttons. Message boxes are kept for questions (deleting from disk) and failures.
 - Pages are compact: a row of key numbers, titled sections, and long descriptions folded. Twist values are shown as pairs $(t, f)$ with no colour or label: in a paraconsistent setting whether a value counts as true depends on the twist filter chosen, so the only mark the app uses is *designated* (✓) or not (✗) by that filter.
-- **Satisfaction results** show the value of $\varphi$, whether each chosen twist filter designates it, how many states designate it, and a table of every state's value. Drawings of a PLTS look like its frame: states, actions and weights $R(w, a, v)$; the valuation is listed in the details panel, not drawn.
+- **Satisfaction results** show the value of $\varphi$, whether each chosen twist filter designates it, how many states designate it, and a table of every state's value. Drawings of a PLTS look like its frame: states, actions and weights $R(w, a, v)$; the valuation is listed in the details panel, not drawn. The paraconsistent satisfaction is written $\models^{P}$; $\models$ is kept for the classical satisfaction of an LTS.
+- **History:** the *History* tab next to the formula library lists the last ten evaluations of the session, newest first, as one line each, e.g. *State start of Game* $(\mathrm{start} \models^{P} \varphi) = (1, 0)$ (the formula is in the tooltip). Click a line to show that result again. The history is not saved between sessions.
+- **Back:** the ← Back button above the details panel (View → Back, Alt+Left; ⌘[ on macOS) returns to the previous page: welcome, help pages, About or an object.
 - **Load on demand:** the Project Explorer only lists the objects you load (File → Load, Ctrl+O), optionally with the objects they are built on. *Close* removes an object from the explorer; *Delete* removes it from disk and is refused while other objects use it.
 - Frames and models can be edited, with **undo and redo** (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z; ⌘Z, ⇧⌘Z on macOS) of every change: cell edits, added, renamed or removed states (with their transitions), generated or imported transitions and values. Dialogs check every condition before saving and list what is wrong.
 - Formulas are checked as you type; Up/Down recalls earlier formulas; Enter / Ctrl+Enter evaluate locally / globally.
@@ -280,7 +282,7 @@ Evaluate expressions in a lattice or a twist structure, e.g. `1/2 -> 0` or `(1, 
 - **Descriptions** accept LaTeX between `$…$` (inline) or `$$…$$` (display); a typeset preview appears when the text contains LaTeX. Extra macros: `\tmeet` ⩎, `\tjoin` ⩏, `\tneg` ⫽, `\tbigmeet`, `\tbigjoin`, `\tleq`, `\kleq`, `\limp` ▷, `\liff` ▷◁.
 - **Export to LaTeX** (Object → Export to LaTeX…, Ctrl+Shift+E; *Export report…* in the Satisfaction panel) writes a report: a header, a box with the key facts, the definitions that apply, a TikZ diagram (Hasse diagrams, PLTS graphs, the interval or the square of an infinite structure) and tables. Diagrams are never separated from their heading by a page break. *Save and compile PDF* runs `pdflatex` when it is installed. The Satisfaction panel exports what it shows:
   - one filter: the value of $\varphi$, the states where the filter designates it (shaded in the PLTS diagram, with each state's value) and those where it does not;
-  - several filters: the filters side by side ($M \models_F \varphi$, designating states, agreement) and a column per filter for every state;
+  - several filters: the filters side by side ($M \models^{P}_F \varphi$, designating states, agreement) and a column per filter for every state;
   - a library check: the formulas, a table of their values with ✓/✗ and counts per filter, and (for small models) every formula's value at every state;
   - a satisfaction condition: $\sigma$, $\varphi$ and $\sigma(\varphi)$, and both sides at every state (or, if it fails, the states where they differ).
 - Exports are kept in `Documents/PLTS Toolkit/LaTeX` (Tools → Open the LaTeX folder), sorted into `Algebra/`, `Signatures/`, `Structures/`, `Morphisms/` and `Results/`. **Every export gets a new folder** named after the object and the time, e.g. `LaTeX/Algebra/Lattice_Three-Valued_Algebra_2026-12-02_14-03-22/` with the `.tex`, and after compiling the `.pdf` and `.log`. Nothing is overwritten.
@@ -298,7 +300,7 @@ plts_toolkit/
     algebra/         lattices, twist structures, filters
     institution/     signatures, frames, models, morphisms, reducts
     logic/           formulas, parser, satisfaction, fast evaluation, explanations, translation,
-                     formula library
+                     formula library, classical satisfaction of filtered models
   persistence/       JSON schema, repository, migration from version 1
   services/          workspace (session, cascades), theme, settings (recent, last session), logging
   visualization/     matplotlib figures (Hasse diagrams, PLTS graphs, morphisms)

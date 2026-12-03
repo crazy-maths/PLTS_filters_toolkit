@@ -1,7 +1,7 @@
 """Details panel: the selected object or a help page. Its commands are in the Object menu (and right-click)."""
 
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QToolButton, QVBoxLayout, QWidget
 
 from plts_toolkit.ui.math_view import MathView
 from plts_toolkit.ui.widgets import label
@@ -9,12 +9,21 @@ from plts_toolkit.ui.widgets import label
 
 class DetailsPanel(QWidget):
     link_activated = pyqtSignal(str)
+    back_requested = pyqtSignal()
 
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 8, 8, 4)
         header = QHBoxLayout()
+        self.back = QToolButton()
+        self.back.setText("← Back")
+        self.back.setObjectName("back")
+        self.back.setToolTip("Previous page (Alt+Left)")
+        self.back.setAutoRaise(True)
+        self.back.clicked.connect(self.back_requested.emit)
+        self.back.setEnabled(False)
+        header.addWidget(self.back)
         self.title = label("", "title", wrap=False)
         self.badge = label("", "badge", wrap=False)
         header.addWidget(self.title)
@@ -39,3 +48,6 @@ class DetailsPanel(QWidget):
         self.badge.setText(badge)
         self.badge.setVisible(bool(badge))
         self.browser.set_html(html)
+
+    def set_back_enabled(self, enabled: bool) -> None:
+        self.back.setEnabled(enabled)

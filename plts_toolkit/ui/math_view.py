@@ -31,6 +31,8 @@ MACROS = {
     r"\tneg": r'\mathord{\char"2AFD}\,',
     r"\tbigjoin": r'\mathop{\Large\char"2A4F}\limits',
     r"\tbigmeet": r'\mathop{\Large\char"2A4E}\limits',
+    r"\nicefrac": r"{}^{#1}\!/\!{}_{#2}",
+    r"\pmodels": r"\models^{P}",
     r"\tleq": r"\leq_{t}",
     r"\kleq": r"\leq_{k}",
     r"\limp": r"\mathrel{\rhd}",

@@ -29,12 +29,12 @@ class LatexTextTest(unittest.TestCase):
             self.assertEqual(parse(text).to_latex(), tex)
 
     def test_elements_and_names(self):
-        self.assertEqual(tex_element("1/2"), r"\tfrac{1}{2}")
-        self.assertEqual(tex_element("-3/4"), r"-\tfrac{3}{4}")
+        self.assertEqual(tex_element("1/2"), r"\nicefrac{1}{2}")
+        self.assertEqual(tex_element("-3/4"), r"-\nicefrac{3}{4}")
         self.assertEqual(tex_element("0.25"), "0.25")
         self.assertEqual(tex_element("h"), "h")
         self.assertEqual(tex_name("s_H_OTM"), r"\mathrm{s\_H\_OTM}")
-        self.assertEqual(tex_pair(("1", "1/2")), r"(1,\,\tfrac{1}{2})")
+        self.assertEqual(tex_pair(("1", "1/2")), r"(1,\,\nicefrac{1}{2})")
         self.assertEqual(tex_name("σ"), r"\sigma")
         self.assertEqual(tex_name("σ_1'"), r"\mathrm{{\sigma}\_1'}")
         self.assertEqual(tex_text("Σ & σ"), r"\ensuremath{\Sigma} \& \ensuremath{\sigma}")
@@ -96,7 +96,7 @@ class ExportTest(unittest.TestCase):
         doc = self.build_document()
         self.assertIn(r"\begin{document}", doc)
         self.assertIn(r"\node[state, initial]", doc)        # initial state marked in the diagram
-        self.assertIn(r"(M\models\varphi)", doc)
+        self.assertIn(r"(M\pmodels\varphi)", doc)
         self.assertIn(r"\{x : x \geq 0.5\}", doc)             # the bound 1/2 is stored canonically as 0.5
         self.assertIn("Twist filters side by side", doc)
         self.assertIn("Formula library check", doc)

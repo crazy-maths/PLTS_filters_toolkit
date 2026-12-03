@@ -34,7 +34,10 @@ class CalculatorWindow(QDialog):
     def __init__(self, repo: Repository, parent: QWidget = None, start: Optional[str] = None):
         super().__init__(parent)
         self.setWindowTitle("Algebra calculator")
-        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint)
+        # A tool window of the main window: it stays above it and is minimized and restored with it, so it
+        # cannot get lost behind it; Ctrl+K brings the one calculator back (see MainWindow.open_calculator).
+        self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint
+                            | Qt.WindowType.WindowMaximizeButtonHint)
         self.resize(760, 640)
         self.repo = repo
         self.calc: Optional[Calculator] = None
@@ -42,8 +45,7 @@ class CalculatorWindow(QDialog):
         lay = QVBoxLayout(self)
         top = QHBoxLayout()
         top.addWidget(label("&Structure:", wrap=False))
-        self.structure = SearchableCombo([f"Lattice: {n}" for n in repo.names("lattice")]
-                                         + [f"Twist structure: {n}" for n in repo.names("twist_structure")])
+        self.structure = SearchableCombo(self._structures())
         top.itemAt(0).widget().setBuddy(self.structure)
         self.structure.currentTextChanged.connect(lambda _: self.select_structure())
         top.addWidget(self.structure, 2)
@@ -64,6 +66,22 @@ class CalculatorWindow(QDialog):
         if start:
             self.structure.setCurrentText(start)
         self.select_structure()
+        self.expr.setFocus()
+
+    def _structures(self):
+        return ([f"Lattice: {n}" for n in self.repo.names("lattice")]
+                + [f"Twist structure: {n}" for n in self.repo.names("twist_structure")])
+
+    def bring_back(self) -> None:
+        """Shows the calculator again (restored if minimized, raised, focused), keeping what it shows;
+        the list of structures is re-read, as some may have been created or deleted since."""
+        before = self.structure.value()
+        self.structure.set_items(self._structures(), keep=before)
+        if self.structure.value() != before:
+            self.select_structure()
+        self.showNormal() if self.isMinimized() else self.show()
+        self.raise_()
+        self.activateWindow()
         self.expr.setFocus()
 
     # ----------------------------------------------------------- evaluate tab
