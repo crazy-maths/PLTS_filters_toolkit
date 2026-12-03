@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLi
 from plts_toolkit.core.algebra import (FiniteLattice, Lattice, LatticeFilter, PrimeFilter, RealInterval, ThresholdFilter,
                           TwistFilter, TwistStructure)
 from plts_toolkit.core.algebra.checks import lattice_laws, prime_filter_laws, twist_laws
+from plts_toolkit.core.algebra.lattice import excluded_order_pairs
 from plts_toolkit.ui.dialogs.base import ObjectDialog, fill_combo, parse_list
 from plts_toolkit.ui.widgets import SearchableCombo, button, label
 
@@ -85,9 +86,12 @@ class LatticeDialog(ObjectDialog):
         f = QFormLayout()
         f.addRow("Elements:", self.elements_input)
         self.pairs = QListWidget()
+        self.pairs.itemChanged.connect(self.update_excluded)
         self.stack.addWidget(_page(f, button("List possible order pairs", self.populate),
                                    label("Tick the pairs a < b. Covering pairs are enough: reflexivity and "
-                                         "transitivity are added automatically.", "hint"), self.pairs,
+                                         "transitivity are added automatically. A pair is greyed out when the "
+                                         "reverse already follows from the ticked pairs (both would make the two "
+                                         "elements equal).", "hint"), self.pairs,
                                    label("→ is computed: a → c is the largest b with a ⊓ b ≤ c.", "hint")))
         # real interval
         self.lower, self.upper = QLineEdit("0"), QLineEdit("1")
@@ -106,6 +110,7 @@ class LatticeDialog(ObjectDialog):
     def populate(self) -> None:
         elements = parse_list(self.elements_input.text())
         checked = {it.data(Qt.ItemDataRole.UserRole) for it in _checked(self.pairs)}
+        self.pairs.blockSignals(True)
         self.pairs.clear()
         for a, b in permutations(elements, 2):
             item = QListWidgetItem(f"{a}  <  {b}")
@@ -113,6 +118,30 @@ class LatticeDialog(ObjectDialog):
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if (a, b) in checked else Qt.CheckState.Unchecked)
             self.pairs.addItem(item)
+        self.pairs.blockSignals(False)
+        self.update_excluded()
+
+    def update_excluded(self, *_args) -> None:
+        """Antisymmetry: a < b cannot be ticked once b < a follows from the ticked pairs (directly or
+        through a chain b < … < a), since both would make a = b. Such pairs are greyed out, with the reason."""
+        items = [self.pairs.item(i) for i in range(self.pairs.count())]
+        ticked = [it.data(Qt.ItemDataRole.UserRole) for it in items if it.checkState() == Qt.CheckState.Checked]
+        excluded = excluded_order_pairs(parse_list(self.elements_input.text()), ticked)
+        self.pairs.blockSignals(True)
+        for it in items:
+            a, b = it.data(Qt.ItemDataRole.UserRole)
+            chain = excluded.get((a, b)) if it.checkState() != Qt.CheckState.Checked else None
+            if chain:
+                why = "  <  ".join(chain)
+                it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEnabled)
+                it.setText(f"{a}  <  {b}      (excluded: {why} is ticked)")
+                it.setToolTip(f"{why} is already ticked, so {b} ≤ {a}. Ticking {a} < {b} as well would make "
+                              f"{a} = {b} (antisymmetry). Untick a pair of {why} to allow it.")
+            else:
+                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsEnabled)
+                it.setText(f"{a}  <  {b}")
+                it.setToolTip("")
+        self.pairs.blockSignals(False)
 
     def _build(self, name: str) -> Lattice:
         kind = self.combo_kind.currentData()

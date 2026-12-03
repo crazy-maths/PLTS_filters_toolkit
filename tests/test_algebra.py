@@ -2,6 +2,7 @@ import unittest
 from itertools import product
 
 from plts_toolkit.core.algebra import FiniteLattice as Lattice, LatticeFilter, TwistFilter, TwistStructure
+from plts_toolkit.core.algebra.lattice import excluded_order_pairs
 from plts_toolkit.core.errors import ValidationError
 from tests.fixtures import boolean4, chain3, nine
 
@@ -110,3 +111,47 @@ class PrimeFilterDefinitionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExcludedOrderPairsTest(unittest.TestCase):
+    """The lattice dialog greys out a < b once b ≤ a follows from the ticked pairs (antisymmetry)."""
+
+    def test_the_reverse_of_a_ticked_pair_is_excluded(self):
+        self.assertEqual(excluded_order_pairs(["0", "1"], [("0", "1")]), {("1", "0"): ["0", "1"]})
+        self.assertEqual(excluded_order_pairs(["0", "1"], []), {})
+
+    def test_chains_exclude_the_reverse_of_every_consequence(self):
+        ex = excluded_order_pairs(["0", "h", "1"], [("0", "h"), ("h", "1")])
+        self.assertEqual(ex, {("h", "0"): ["0", "h"], ("1", "h"): ["h", "1"], ("1", "0"): ["0", "h", "1"]})
+
+    def test_incomparable_elements_stay_free(self):
+        ex = excluded_order_pairs(["0", "a", "b", "1"], [("0", "a"), ("0", "b"), ("a", "1"), ("b", "1")])
+        self.assertNotIn(("a", "b"), ex)
+        self.assertNotIn(("b", "a"), ex)
+
+    def test_agrees_with_the_antisymmetry_check_of_the_lattice(self):
+        """Ticking an allowed pair never creates a cycle; ticking an excluded one always does."""
+        els = ["0", "a", "b", "1"]
+        pairs = [(x, y) for x in els for y in els if x != y]
+        for mask in range(1 << len(pairs)):            # every tick set on four elements
+            ticked = [p for i, p in enumerate(pairs) if mask >> i & 1]
+            if excluded_order_pairs(els, ticked).keys() & set(ticked):
+                continue                                # the ticked set itself already has a cycle
+            if any(excluded_order_pairs(els, ticked[:i]).get(p) for i, p in enumerate(ticked)):
+                continue                                # not reachable by ticking in the dialog
+            ex = excluded_order_pairs(els, ticked)
+            for p in pairs:
+                if p in ticked:
+                    continue
+                with self.subTest(ticked=ticked, p=p):
+                    self.assertEqual(p in ex, _has_cycle(els, ticked + [p]))
+
+
+def _has_cycle(els, pairs):
+    leq = {(x, x) for x in els} | set(pairs)
+    changed = True
+    while changed:
+        new = {(x, z) for x, y in leq for y2, z in leq if y == y2} - leq
+        changed = bool(new)
+        leq |= new
+    return any((y, x) in leq for x, y in leq if x != y)

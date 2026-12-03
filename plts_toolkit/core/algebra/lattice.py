@@ -30,6 +30,39 @@ class InfiniteError(ValueError):
     """Raised when an operation needs to list the elements of an infinite lattice."""
 
 
+def excluded_order_pairs(elements: Iterable[Element],
+                         ticked: Iterable[Tuple[Element, Element]]) -> Dict[Tuple[Element, Element], List[Element]]:
+    """The pairs a < b that can no longer be added to the strict order `ticked` (pairs x < y).
+
+    Adding a < b when b ≤ a already follows from the ticked pairs (directly, b < a, or through a chain
+    b < … < a) would give a ≤ b and b ≤ a, so a = b by antisymmetry: two different elements would be
+    equal. Returns {(a, b): [b, …, a]}, the chain of ticked pairs that excludes a < b."""
+    elements = list(elements)
+    ticked = {tuple(p) for p in ticked}
+    succ: Dict[Element, List[Element]] = {e: [] for e in elements}
+    for x, y in ticked:
+        if x in succ and y in succ and x != y:
+            succ[x].append(y)
+    excluded: Dict[Tuple[Element, Element], List[Element]] = {}
+    for b in elements:
+        # shortest chains b < … < a from b, by breadth-first search over the ticked pairs
+        parent: Dict[Element, Optional[Element]] = {b: None}
+        queue = [b]
+        for x in queue:
+            for y in succ[x]:
+                if y not in parent:
+                    parent[y] = x
+                    queue.append(y)
+        for a in parent:
+            if a != b and (a, b) not in ticked:
+                chain, x = [], a
+                while x is not None:
+                    chain.append(x)
+                    x = parent[x]
+                excluded[(a, b)] = chain[::-1]
+    return excluded
+
+
 class Lattice(ABC):
     """Complete distributive residuated lattice A = (A, ≤, ⊓, ⊔, →, 0, 1): a ⊓ b ≤ c iff b ≤ a → c.
     Operations take and return canonical element strings."""

@@ -116,6 +116,8 @@ QCheckBox:focus, QRadioButton:focus {{ color: {accent}; }}
 QTreeView, QListView, QTableView {{ background: {surface}; alternate-background-color: {surface_alt};
     border: 1px solid {border}; border-radius: 6px; gridline-color: {border}; outline: none; }}
 QTreeView::item, QListView::item {{ padding: 4px 2px; }}
+QListView::item:disabled {{ color: {muted}; font-style: italic; }}
+QListView::indicator:disabled {{ border: 1px dashed {border}; background: {surface_alt}; }}
 QTreeView::item:selected, QListView::item:selected, QTableView::item:selected {{ background: {selection}; color: {text}; }}
 QTreeView:focus, QListView:focus, QTableView:focus {{ border: 2px solid {accent}; }}
 QHeaderView::section {{ background: {surface_alt}; color: {text}; border: none; border-right: 1px solid {border};
