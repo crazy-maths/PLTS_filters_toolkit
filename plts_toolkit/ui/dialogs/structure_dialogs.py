@@ -9,11 +9,11 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, QTimer
-from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView, QLineEdit,
+from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLineEdit,
                              QTabWidget, QVBoxLayout, QWidget)
 
 from plts_toolkit.core.algebra import Pair, TwistStructure, pair_str
-from plts_toolkit.core.institution import (FilteredModel, Frame, FrameMorphism, Model, ModelMorphism, World, frame_reduct,
+from plts_toolkit.core.institution import (FilteredModel, Frame, FrameMorphism, Model, ModelMorphism, World,
                               model_reduct)
 from plts_toolkit.core.institution import generators as gen
 from plts_toolkit.ui.dialogs.base import ObjectDialog, bullet_html, error_lines, fill_combo
@@ -60,10 +60,7 @@ class FrameDialog(ObjectDialog):
     kind = "frame"
 
     def __init__(self, repo, parent=None, existing: Optional[Frame] = None):
-        super().__init__(repo, parent, existing,
-                         intro="States, an initial state and weighted transitions R(w, a, v).",
-                         about="A frame over a signature Σ and a twist structure A: R(w, a, v) ∈ A for every "
-                               "action a. The bottom weight (0, 1) means 'no transition'.")
+        super().__init__(repo, parent, existing)
         self.resize(900, 720)
         self.desc = self.add_description(existing.description if existing else "")
         self.combo_sig = SearchableCombo(self.objects("signature"))
@@ -229,9 +226,8 @@ class FrameDialog(ObjectDialog):
             button("Remove selected", self.remove_transitions)))
         lay.addWidget(_filter_box(self.list_proxy, "Filter transitions by action or state…"))
         lay.addWidget(self.list_view, 1)
-        lay.addWidget(label("New transitions are made in the Matrix tab (a drop-down per cell) or with Import…. "
-                            "Only transitions whose weight is not bottom are listed here; double-click a weight to "
-                            "change it, choosing bottom removes the transition.", "hint"))
+        lay.addWidget(label("New transitions are made in the Matrix tab or with Import…; double-click a weight "
+                            "to change it.", "hint"))
         return tab
 
     def refresh_actions(self) -> None:
@@ -288,8 +284,7 @@ class FrameDialog(ObjectDialog):
         self.matrix_view.setItemDelegate(TwistDelegate(lambda: self.twist(), self))   # bottom (0, 1): none
         self.matrix_view.horizontalHeader().setDefaultSectionSize(72)
         lay.addWidget(self.matrix_view, 1)
-        self.matrix_note = label("Row = source, column = target. Click a cell to choose its weight; · means bottom "
-                                 "(no transition).", "hint")
+        self.matrix_note = label("Row = source, column = target. Click a cell to choose its weight.", "hint")
         lay.addWidget(self.matrix_note)
         self.matrix_action.currentTextChanged.connect(self.matrix_model.set_action)
         return tab
@@ -327,8 +322,7 @@ class ModelDialog(ObjectDialog):
     kind = "model"
 
     def __init__(self, repo, parent=None, existing: Optional[Model] = None):
-        super().__init__(repo, parent, existing,
-                         intro="A frame plus values V(w, p); unset values are (0, 1).")
+        super().__init__(repo, parent, existing)
         self.resize(820, 620)
         self.desc = self.add_description(existing.description if existing else "")
         self.combo_frame = SearchableCombo(self.objects("frame"))
@@ -437,8 +431,7 @@ class FilteredModelDialog(ObjectDialog):
     kind = "filtered_model"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="Keeps what a twist filter F × A designates.",
-                         about="The crisp model: the transitions and propositions whose value is in F × A.")
+        super().__init__(repo, parent)
         self.resize(500, 260)
         self.desc = self.add_description()
         self.combo_model = SearchableCombo(self.objects("model"))
@@ -474,35 +467,27 @@ class FilteredModelDialog(ObjectDialog):
 
 # ================================================================== reduct
 class ReductDialog(ObjectDialog):
-    """F'|σ or M'|σ for σ : Σ → Σ' and a frame/model over Σ'."""
+    """M'|σ for σ : Σ → Σ' and a PLTS model M' over Σ'."""
     kind = "model"
-    KINDS = {"PLTS model": "model", "Frame": "frame"}
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, title="New Reduct",
-                         intro="Reads a structure over Σ′ along σ : Σ → Σ′.",
-                         about="Keeps the states and reads every action a as σ(a) and every proposition p as σ(p).")
-        self.resize(560, 320)
-        self.combo_kind = QComboBox()
-        self.combo_kind.addItems(list(self.KINDS))
+        super().__init__(repo, parent, title="New Reduct")
+        self.resize(560, 280)
         self.combo_sigma = SearchableCombo(self.objects("signature_morphism"))
         self.combo_source = SearchableCombo()
-        for c in (self.combo_kind, self.combo_sigma):
-            c.currentTextChanged.connect(lambda _: self.populate())
+        self.combo_sigma.currentTextChanged.connect(lambda _: self.populate())
         self.combo_source.currentTextChanged.connect(lambda _: self.update_preview())
-        self.form.addRow("Reduct of a:", self.combo_kind)
         self.form.addRow("Signature morphism σ:", self.combo_sigma)
-        self.form.addRow("Structure over Σ':", self.combo_source)
+        self.form.addRow("PLTS model over Σ':", self.combo_source)
         self.preview = self.add_note("")
         self.add_buttons()
         self.populate()
 
     def populate(self) -> None:
-        self.kind = self.KINDS[self.combo_kind.currentText()]
         names = []
         if self.combo_sigma.value():
             target = self.repo.entry("signature_morphism", self.combo_sigma.value())["target"]
-            names = [n for n in self.repo.names(self.kind) if self.repo.signature_of(self.kind, n) == target]
+            names = [n for n in self.repo.names("model") if self.repo.signature_of("model", n) == target]
         self.combo_source.set_items(names)
         self.update_preview()
 
@@ -513,23 +498,19 @@ class ReductDialog(ObjectDialog):
             return
         sigma = self.repo.get("signature_morphism", sig)
         if not src:
-            self.preview.setText(f"No {self.combo_kind.currentText().lower()} over '{sigma.target.name}' is saved.")
+            self.preview.setText(f"No PLTS model over '{sigma.target.name}' is saved.")
             return
         self.name_input.setPlaceholderText(f"{src}|{sig}")
-        acts = ", ".join(f"R(w, {a}, v) := R'(w, {b}, v)" for a, b in sorted(sigma.act_map.items()))
-        props = ", ".join(f"V(w,{p}) := V'(w,{q})" for p, q in sorted(sigma.prop_map.items()))
-        text = f"Same states and initial state as '{src}', now over '{sigma.source.name}'.\n{acts}"
-        self.preview.setText(text + (f"\n{props}" if self.kind == "model" else ""))
+        self.preview.setText("")
 
-    def build(self):
+    def build(self) -> Model:
         if not self.name_input.text().strip():
             self.name_input.setText(self.name_input.placeholderText())
         name = self.name()
         if not self.combo_source.value():
-            raise ValueError("Choose a structure over the target signature of σ.")
+            raise ValueError("Choose a PLTS model over the target signature of σ.")
         sigma = self.repo.get("signature_morphism", self.combo_sigma.value())
-        src = self.repo.get(self.kind, self.combo_source.value())
-        return (model_reduct if self.kind == "model" else frame_reduct)(src, sigma, name)
+        return model_reduct(self.repo.get("model", self.combo_source.value()), sigma, name)
 
 
 # =============================================================== morphisms
@@ -540,21 +521,15 @@ class MorphismDialog(ObjectDialog):
         self.kind = kind  # "frame_morphism" or "model_morphism"
         self.obj_kind = "frame" if kind == "frame_morphism" else "model"
         self.cls = FrameMorphism if kind == "frame_morphism" else ModelMorphism
-        conditions = "R(w, a, v) ≤ R'(h w, a, h v)" + (" and V(w,p) ≤ V'(h w, p)" if kind == "model_morphism" else "")
-        super().__init__(repo, parent, intro=f"A map h between the states of two {self.obj_kind}s.",
-                         about=f"Same signature and twist structure, with {conditions} (truth order).")
+        super().__init__(repo, parent)
         self.resize(660, 620)
         self.desc = self.add_description()
         self.combo_source = SearchableCombo(self.objects(self.obj_kind))
         self.combo_target = SearchableCombo()
         self.combo_source.currentTextChanged.connect(lambda _: self.populate_targets())
         self.combo_target.currentTextChanged.connect(lambda _: self.populate_mapping())
-        self.preserve = QCheckBox("h maps the initial state to the initial state")
-        self.preserve.setChecked(True)
-        self.preserve.toggled.connect(lambda _: self.schedule_check())
         self.form.addRow("&Source:", self.combo_source)
         self.form.addRow("&Target:", self.combo_target)
-        self.form.addRow("", self.preserve)
 
         self.mapping = MappingModel()
         self.mapping.changed.connect(self.schedule_check)
@@ -621,7 +596,7 @@ class MorphismDialog(ObjectDialog):
         S, T = self._get(self.combo_source), self._get(self.combo_target)
         if not (S and T):
             raise ValueError("Choose a source and a compatible target.")
-        return self.cls(name, S, T, self.mapping.mapping, self.preserve.isChecked(), self.desc.toPlainText().strip())
+        return self.cls(name, S, T, self.mapping.mapping, self.desc.toPlainText().strip())
 
     def schedule_check(self) -> None:
         self.timer.start()

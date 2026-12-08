@@ -1,4 +1,4 @@
-"""Choose saved objects to load into the session (the Project Explorer)."""
+"""Choose saved objects to load into the session (the Project Explorer), or to delete from disk."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QLineEdit,
                              QListWidget, QListWidgetItem, QSplitter, QVBoxLayout, QWidget)
 
-from plts_toolkit.persistence import KINDS, Repository
+from plts_toolkit.persistence import KIND_BY_KEY, KINDS, Repository
 from plts_toolkit.services import Workspace
 from plts_toolkit.ui.widgets import button, label
 
@@ -16,15 +16,22 @@ ROLE = Qt.ItemDataRole.UserRole
 
 
 class LoadDialog(QDialog):
-    def __init__(self, repo: Repository, workspace: Workspace, parent: QWidget = None, kind: Optional[str] = None):
+    """`deleting=True`: the same lists, to choose objects to delete from disk; objects that other objects
+    use cannot be chosen (the tooltip says which objects use them)."""
+
+    def __init__(self, repo: Repository, workspace: Workspace, parent: QWidget = None, kind: Optional[str] = None,
+                 deleting: bool = False):
         super().__init__(parent)
-        self.setWindowTitle("Load saved objects")
+        self.deleting = deleting
+        self.setWindowTitle("Delete saved objects" if deleting else "Load saved objects")
         self.resize(760, 520)
         self.repo, self.workspace = repo, workspace
         self.selected: List[Tuple[str, str]] = []
 
         lay = QVBoxLayout(self)
-        lay.addWidget(label("Choose a kind on the left, then the objects to load. Loaded objects appear in the "
+        lay.addWidget(label("Choose a kind on the left, then the objects to delete from disk. Objects used by "
+                            "other objects are greyed out: delete those first." if deleting else
+                            "Choose a kind on the left, then the objects to load. Loaded objects appear in the "
                             "Project Explorer; everything else stays on disk until you need it.", "hint"))
         split = QSplitter()
         self.kinds = QListWidget()
@@ -50,7 +57,8 @@ class LoadDialog(QDialog):
         self.names = QListWidget()
         self.names.setAccessibleName("Saved objects")
         self.names.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.names.itemDoubleClicked.connect(lambda _: self.accept())
+        if not deleting:
+            self.names.itemDoubleClicked.connect(lambda _: self.accept())
         rl.addWidget(self.names, 1)
         row = QHBoxLayout()
         row.addWidget(button("Select all shown", self.select_all_shown))
@@ -64,9 +72,11 @@ class LoadDialog(QDialog):
 
         self.with_deps = QCheckBox("Also load the objects they are built on (lattice, signature, frame, …)")
         self.with_deps.setChecked(True)
+        self.with_deps.setVisible(not deleting)
         lay.addWidget(self.with_deps)
         box = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
-        box.addButton(button("Load", None, primary=True), QDialogButtonBox.ButtonRole.AcceptRole)
+        box.addButton(button("Delete…" if deleting else "Load", None, primary=not deleting),
+                      QDialogButtonBox.ButtonRole.AcceptRole)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
         lay.addWidget(box)
@@ -84,10 +94,16 @@ class LoadDialog(QDialog):
         self.names.clear()
         kind = self.kind()
         for n in self.repo.names(kind):
-            open_ = self.workspace.is_open(kind, n)
-            item = QListWidgetItem(f"{n}   ✓ loaded" if open_ else n)
+            item = QListWidgetItem(n)
             item.setData(ROLE, n)
-            if open_:
+            if self.deleting:
+                users = self.repo.dependents(kind, n)
+                if users:
+                    item.setText(f"{n}   (in use)")
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
+                    item.setToolTip("Used by " + ", ".join(f"{KIND_BY_KEY[k].title.lower()} '{u}'" for k, u in users))
+            elif self.workspace.is_open(kind, n):
+                item.setText(f"{n}   ✓ loaded")
                 item.setForeground(self.palette().placeholderText())
             self.names.addItem(item)
         self.apply_search(self.search.text())
@@ -105,7 +121,7 @@ class LoadDialog(QDialog):
     def select_all_shown(self) -> None:
         for i in range(self.names.count()):
             item = self.names.item(i)
-            if not item.isHidden():
+            if not item.isHidden() and item.flags() & Qt.ItemFlag.ItemIsEnabled:
                 item.setSelected(True)
 
     def accept(self) -> None:

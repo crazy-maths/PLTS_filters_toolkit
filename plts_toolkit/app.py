@@ -14,7 +14,7 @@ from plts_toolkit.persistence.migrate import is_v1, migrate
 from plts_toolkit.services import ThemeService
 from plts_toolkit.services.logging_service import setup_logging
 from plts_toolkit.ui.main_window import MainWindow
-from plts_toolkit.ui.widgets import FitToScreen
+from plts_toolkit.ui.widgets import FitToScreen, OwnTaskbarButtons
 
 
 def handle_exception(exc_type, exc_value, exc_traceback):
@@ -33,6 +33,9 @@ def main():
     app.setApplicationVersion(__version__)
     fit = FitToScreen(app)
     app.installEventFilter(fit)
+    if sys.platform == "win32":   # minimised editors and drawings keep a taskbar button
+        taskbar = OwnTaskbarButtons(app)
+        app.installEventFilter(taskbar)
 
     first_start = prepare_user_dir()
     migration_notes = migrate(JSON_DIR) if is_v1(JSON_DIR) else []

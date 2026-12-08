@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-from html import escape
 from itertools import permutations
-from typing import List
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLineEdit, QListWidget,
-                             QListWidgetItem, QMessageBox, QStackedWidget, QVBoxLayout, QWidget)
+                             QListWidgetItem, QStackedWidget, QVBoxLayout, QWidget)
 
 from plts_toolkit.core.algebra import (FiniteLattice, Lattice, LatticeFilter, PrimeFilter, RealInterval, ThresholdFilter,
                           TwistFilter, TwistStructure)
-from plts_toolkit.core.algebra.checks import lattice_laws, prime_filter_laws, twist_laws
 from plts_toolkit.core.algebra.lattice import excluded_order_pairs
 from plts_toolkit.ui.dialogs.base import ObjectDialog, fill_combo, parse_list
 from plts_toolkit.ui.widgets import SearchableCombo, button, label
@@ -44,19 +41,6 @@ def _page(*rows) -> QWidget:
     return w
 
 
-def _report(parent, title: str, facts: List[str], failures: List[str], what: str) -> None:
-    facts_html = "".join(f"<li>{escape(f)}</li>" for f in facts)
-    if failures:
-        result = ("<p><b>The sample check found problems</b> (this indicates a bug):</p><ul>"
-                  + "".join(f"<li>{escape(f)}</li>" for f in failures) + "</ul>")
-        QMessageBox.warning(parent, title, f"<p><b>Why it is valid:</b></p><ul>{facts_html}</ul>{result}")
-    else:
-        QMessageBox.information(parent, title, f"<p><b>Why it is valid:</b></p><ul>{facts_html}</ul>"
-                                f"<p>✓ The {what} laws also held on 2,000 random combinations of elements "
-                                "(including bottom and top). Sampling checks the implementation, it is not a "
-                                "proof; the statements above are the proof.</p>")
-
-
 LATTICE_KINDS = [
     ("finite", "Finite (list the elements and the order)"),
     ("real_interval", "Closed real interval [a, b]  (e.g. the unit interval [0, 1])"),
@@ -67,10 +51,7 @@ class LatticeDialog(ObjectDialog):
     kind = "lattice"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="A finite lattice, or a closed real interval [a, b].",
-                         about="A complete distributive residuated lattice (A, ≤): bounded by 0 and 1, with ⊓, ⊔ and "
-                               "the implication given by a ⊓ b ≤ c iff b ≤ a → c (computed, never typed). A closed "
-                               "real interval [a, b] is an infinite complete chain, valid by construction.")
+        super().__init__(repo, parent)
         self.resize(560, 620)
         self.combo_kind = QComboBox()
         for key, text in LATTICE_KINDS:
@@ -88,23 +69,15 @@ class LatticeDialog(ObjectDialog):
         self.pairs = QListWidget()
         self.pairs.itemChanged.connect(self.update_excluded)
         self.stack.addWidget(_page(f, button("List possible order pairs", self.populate),
-                                   label("Tick the pairs a < b. Covering pairs are enough: reflexivity and "
-                                         "transitivity are added automatically. A pair is greyed out when the "
-                                         "reverse already follows from the ticked pairs (both would make the two "
-                                         "elements equal).", "hint"), self.pairs,
-                                   label("→ is computed: a → c is the largest b with a ⊓ b ≤ c.", "hint")))
+                                   label("Tick the pairs a < b (covering pairs are enough).", "hint"),
+                                   self.pairs))
         # real interval
         self.lower, self.upper = QLineEdit("0"), QLineEdit("1")
         f = QFormLayout()
         f.addRow("Lower end a:", self.lower)
         f.addRow("Upper end b:", self.upper)
-        self.stack.addWidget(_page(f, label("Exact numbers: decimals (0.25) or fractions (1/3). The elements are "
-                                            "the reals between a and b; values typed later are kept exactly as "
-                                            "rationals.", "hint")))
+        self.stack.addWidget(_page(f, label("Decimals (0.25) or fractions (1/3).", "hint")))
         self.combo_kind.currentIndexChanged.connect(self.stack.setCurrentIndex)
-        self.layout_main.addWidget(button("Why is it valid?  (and check on samples)", self.explain,
-                                          tooltip="Shows the theorems behind the construction and tests the laws on "
-                                                  "random elements"))
         self.add_buttons()
 
     def populate(self) -> None:
@@ -134,9 +107,8 @@ class LatticeDialog(ObjectDialog):
             if chain:
                 why = "  <  ".join(chain)
                 it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsEnabled)
-                it.setText(f"{a}  <  {b}      (excluded: {why} is ticked)")
-                it.setToolTip(f"{why} is already ticked, so {b} ≤ {a}. Ticking {a} < {b} as well would make "
-                              f"{a} = {b} (antisymmetry). Untick a pair of {why} to allow it.")
+                it.setText(f"{a}  <  {b}")
+                it.setToolTip(f"Excluded: {why}")
             else:
                 it.setFlags(it.flags() | Qt.ItemFlag.ItemIsEnabled)
                 it.setText(f"{a}  <  {b}")
@@ -152,15 +124,6 @@ class LatticeDialog(ObjectDialog):
             return FiniteLattice(name, elements, [it.data(Qt.ItemDataRole.UserRole) for it in _checked(self.pairs)])
         return RealInterval(name, self.lower.text(), self.upper.text())
 
-    def explain(self) -> None:
-        try:
-            L = self._build(self.name_input.text().strip() or "L")
-        except ValueError as e:
-            self.show_errors(e)
-            return
-        _report(self, L.describe().capitalize(), L.facts() + L.operation_rules(), lattice_laws(L),
-                "lattice, distributivity and adjunction")
-
     def build(self) -> Lattice:
         return self._build(self.name())
 
@@ -170,9 +133,7 @@ class LatticeFilterDialog(ObjectDialog):
     kind = "lattice_filter"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="A prime filter F of a lattice.",
-                         about="(a ∈ F and b ∈ F) iff a ⊓ b ∈ F, and (a ∈ F or b ∈ F) iff a ⊔ b ∈ F; "
-                               "non-empty and proper.")
+        super().__init__(repo, parent)
         self.resize(480, 460)
         self.combo = SearchableCombo(self.objects("lattice"))
         self.combo.currentTextChanged.connect(lambda _: self.populate())
@@ -190,9 +151,7 @@ class LatticeFilterDialog(ObjectDialog):
         f = QFormLayout()
         f.addRow("Threshold t:", self.bound)
         f.addRow("", self.strict)
-        self.stack.addWidget(_page(label("On a chain every proper filter is {x : x ≥ t} or {x : x > t}, and all of "
-                                         "them are prime.", "hint"), f))
-        self.layout_main.addWidget(button("Why is it prime?  (and check on samples)", self.explain))
+        self.stack.addWidget(_page(f))
         self.add_buttons()
         self.populate()
 
@@ -204,14 +163,13 @@ class LatticeFilterDialog(ObjectDialog):
         L = self.lattice()
         if L is None:
             self.kind_note.setText("Create a lattice first.")
+            self.kind_note.show()
             return
-        self.kind_note.setText(f"'{L.name}' is {L.describe()}.")
+        self.kind_note.hide()
         if L.is_finite:
             self.stack.setCurrentIndex(0)
             # the bottom is never in a prime filter (a filter containing it is the whole lattice)
             _fill_checklist(self.elements, [e for e in L.elements if e != L.bottom])
-            self.kind_note.setText(f"'{L.name}' is {L.describe()}. Its bottom {L.bottom} is not listed: "
-                                   "a prime filter is proper, so it never contains the bottom.")
         else:
             self.stack.setCurrentIndex(1)
             examples = L.examples()
@@ -227,14 +185,6 @@ class LatticeFilterDialog(ObjectDialog):
             raise ValueError("Give the threshold t.")
         return ThresholdFilter(name, L, self.bound.text(), self.strict.isChecked())
 
-    def explain(self) -> None:
-        try:
-            F = self._build(self.name_input.text().strip() or "F")
-        except ValueError as e:
-            self.show_errors(e)
-            return
-        _report(self, f"F = {F.describe()}", F.facts(), prime_filter_laws(F), "prime filter")
-
     def build(self) -> PrimeFilter:
         return self._build(self.name())
 
@@ -243,28 +193,10 @@ class TwistStructureDialog(ObjectDialog):
     kind = "twist_structure"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="Pairs (t, f) over a lattice: evidence for and against.",
-                         about="The twist structure A × A. A twist filter is created automatically for every prime "
-                               "filter of the base lattice. Over [0, 1] it is the square [0, 1] × [0, 1].")
+        super().__init__(repo, parent)
         self.combo = SearchableCombo(self.objects("lattice"))
         self.form.addRow("Base lattice:", self.combo)
-        self.layout_main.addWidget(button("Why is it valid?  (and check on samples)", self.explain))
         self.add_buttons()
-
-    def explain(self) -> None:
-        if not self.combo.value():
-            return
-        T = TwistStructure(self.name_input.text().strip() or "T", self.repo.get("lattice", self.combo.value()))
-        L = T.lattice
-        facts = [f"The base lattice is {L.describe()}, a complete distributive residuated lattice "
-                 "(a ⊓ b ≤ c iff b ≤ a → c)."] + L.facts()[:1] + [
-            "Truth order: (a, b) ≤ (c, d) iff a ≤ c and d ≤ b. The weak meet (a ∧ c, b ∨ d) and weak join "
-            "(a ∨ c, b ∧ d) are its infimum and supremum, so A × A is again a complete distributive lattice.",
-            "Definition 1: (x1, y1) ⊙ (x2, y2) = (x1 ⊓ x2, (x1 → y2) ⊓ (x2 → y1)) and (x1, y1) ⇒ (x2, y2) = "
-            "((x1 → x2) ⊓ (y2 → y1), x1 ⊓ y2); ⇒ is the right adjoint of ⊙: x ⊙ y ≤t z iff x ≤t y ⇒ z.",
-            "Negation ~(a, b) = (b, a) is an involution that reverses the truth order."]
-        _report(self, f"Twist structure over {L.name}", facts, twist_laws(T), "twist (involution, ≤t, product "
-                "and residuation)")
 
     def build(self) -> TwistStructure:
         if not self.combo.value():
@@ -276,8 +208,7 @@ class TwistFilterDialog(ObjectDialog):
     kind = "twist_filter"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="Designated values F × A from a prime filter F.",
-                         about="The pairs (t, f) whose first component t is in F.")
+        super().__init__(repo, parent)
         self.combo_twist = QComboBox()
         self.combo_twist.addItems(self.objects("twist_structure"))
         self.combo_twist.currentTextChanged.connect(self.populate)

@@ -18,7 +18,7 @@ from html import escape
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from plts_toolkit.core.algebra import Chain, Lattice, PrimeFilter, ThresholdFilter, TwistFilter, TwistStructure, pair_str
-from plts_toolkit.core.institution import (FilteredModel, Frame, FrameMorphism, Model, ModelMorphism, ReductOrigin, Signature,
+from plts_toolkit.core.institution import (FilteredModel, Frame, FrameMorphism, Model, ReductOrigin, Signature,
                               SignatureMorphism)
 from plts_toolkit.core.latex import tex_element, tex_name, tex_pair, tex_set
 
@@ -104,17 +104,11 @@ def _description(obj) -> str:
 def _origin(obj) -> str:
     o = getattr(obj, "origin", None)
     if isinstance(o, ReductOrigin):
-        return _p("Reduct of <b>" + escape(o.source.name) + "</b> along <b>" + escape(o.sigma.name) + "</b> "
-                  + M("=(f,g)") + ": " + M(r"R(w,a,v) = R'(w,g(a),v),\ V(w,p) = V'(w,f(p))"))
+        return _p("Reduct of <b>" + escape(o.source.name) + "</b> along <b>" + escape(o.sigma.name) + "</b>")
     return ""
 
 
 # ------------------------------------------------------------------ algebra
-def _chain_rules(L: Lattice) -> List[str]:
-    return [M(r"x \sqcap y = \min(x, y)"), M(r"x \sqcup y = \max(x, y)"),
-            M(rf"x \to y = {tex_element(L.top)}") + " if " + M(r"x \leq y") + ", else " + M(r"x \to y = y")]
-
-
 def _is_chain(L: Lattice) -> bool:
     if isinstance(L, Chain):
         return True
@@ -126,14 +120,12 @@ def lattice(L: Lattice, c: Colors) -> str:
     head = (_description(L)
             + chips((size, "elements"), (M(tex_element(L.bottom)), "bottom"), (M(tex_element(L.top)), "top"),
                     ("✓", "chain" if _is_chain(L) else "distributive")))
-    residuum = D(r"a \sqcap b \leq c \iff b \leq a \to c")
     if not L.is_finite:
-        return (head + section("Operations") + _ul(_chain_rules(L) if isinstance(L, Chain) else [])
-                + section("Why it is a complete distributive residuated lattice") + _ul(escape(x) for x in L.facts()))
+        return head
     els = list(L.elements)
     imp = [[M(tex_element(a))] + [M(tex_element(L.implies(a, b))) for b in els] for a in els]
     return (head + section("Elements") + _p(M(tex_set(els)))
-            + section("Implication", "residuum of the meet") + residuum
+            + section("Implication")
             + _table([M(r"a \to b")] + [M(tex_element(b)) for b in els], imp))
 
 
@@ -154,13 +146,11 @@ def twist_structure(T: TwistStructure, c: Colors) -> str:
     size = str(len(T.elements)) if T.is_finite else "∞"
     out = (_description(T)
            + chips((escape(L.name), "base lattice"), (size, "pairs"), (M(tex_pair(T.top)), "top"),
-                   (M(tex_pair(T.bottom)), "bottom"))
-           + section("Definition", "(t, f): evidence for, evidence against") + TWIST_DEFINITION)
+                   (M(tex_pair(T.bottom)), "bottom")))
     if not T.is_finite:
-        return out + _p("Every pair " + M("(t,f)") + " with " + M(r"t, f \in A") + ", the square "
-                        + M("[" + tex_element(L.bottom) + "," + tex_element(L.top) + "]^2") + ".")
+        return out
     els = sorted(T.elements, key=lambda x: (-sum(T.truth_leq(y, x) for y in T.elements), x))
-    return (out + section("Elements", "highest in the truth order first")
+    return (out + section("Elements")
             + _p(" &nbsp; ".join(M(tex_pair(x)) for x in els)))
 
 
@@ -171,15 +161,14 @@ def _filter_set(F: PrimeFilter) -> str:
 
 
 def lattice_filter(F: PrimeFilter, c: Colors) -> str:
-    return (_description(F) + chips((escape(F.lattice.name), "lattice"), ("✓", "prime")) + D("F = " + _filter_set(F))
-            + section("Why it is prime") + _ul(escape(x) for x in F.facts()))
+    return _description(F) + chips((escape(F.lattice.name), "lattice")) + D("F = " + _filter_set(F))
 
 
 def twist_filter(F: TwistFilter, c: Colors) -> str:
     LF = F.lattice_filter
     T = F.twist_structure
     out = (chips((escape(T.name), "twist structure"), (escape(LF.name), "prime filter"))
-           + D(r"F \times A = \{(t,f) : t \in F\},\qquad F = " + _filter_set(LF)))
+           + D("F = " + _filter_set(LF)))
     if T.is_finite:
         out += section("Designated values", f"{len(F.elements)} of {len(T.elements)}") + _p(
             " &nbsp; ".join(M(tex_pair(x)) for x in sorted(F.elements)))
@@ -212,7 +201,7 @@ def _structure_chips(obj, *extra: Tuple[str, str]) -> str:
 def _transitions(obj, weighted: bool = True) -> str:
     items = list(obj.transitions())
     if not items:
-        return _p(f"<span class='muted'>No transitions (every weight is {M('(0,1)')}).</span>")
+        return _p("<span class='muted'>No transitions.</span>")
     cells = _Cells(min(len(items), ROW_LIMIT))
     rows = [[cells.name(t[1].short_name), cells.name(t[0]), cells.name(t[2].short_name)]
             + ([cells.pair(t[3])] if weighted else []) for t in items]
@@ -224,7 +213,7 @@ def _transitions(obj, weighted: bool = True) -> str:
 def frame(F: Frame, c: Colors) -> str:
     return (_description(F) + _origin(F)
             + _structure_chips(F, (escape(F.twist_structure.name), "twist structure"))
-            + section("Transitions", M(r"R(w,a,v) \neq (0,1)")) + _transitions(F))
+            + section("Transitions") + _transitions(F))
 
 
 def model(M_: Model, c: Colors) -> str:
@@ -235,8 +224,8 @@ def model(M_: Model, c: Colors) -> str:
                          for w in M_.worlds], "states")
     return (_description(M_) + _origin(M_)
             + _structure_chips(M_, (str(len(props)), "propositions"), (escape(T.name), "twist structure"))
-            + section("Transitions", M(r"R(w,a,v) \neq (0,1)")) + _transitions(M_)
-            + section("Valuation", M(r"V(w,p)")) + _table([M("w")] + [M(tex_name(p)) for p in props], rows) + more)
+            + section("Transitions") + _transitions(M_)
+            + section("Valuation") + _table([M("w")] + [M(tex_name(p)) for p in props], rows) + more)
 
 
 def filtered_model(FM: FilteredModel, c: Colors) -> str:
@@ -245,24 +234,16 @@ def filtered_model(FM: FilteredModel, c: Colors) -> str:
                           for w in FM.worlds], "states")
     return (_description(FM)
             + _structure_chips(FM, (escape(FM.model.name), "PLTS"), (escape(FM.twist_filter.name), "filter"))
-            + _p("Keeps what is designated: " + M(r"R(w,a,v) \in F \times A") + ", " + M(r"V(w,p) \in F \times A") + ".")
             + section("Transitions") + _transitions(FM, weighted=False)
             + section("Propositions that hold") + _table([M("w"), ""], props) + more)
 
 
 def morphism(h: FrameMorphism, c: Colors) -> str:
-    is_model = isinstance(h, ModelMorphism)
-    conds = [M(r"R(w,a,v) \tleq R'(h(w),a,h(v))")]
-    if is_model:
-        conds.append(M(r"V(w,p) \tleq V'(h(w),p)"))
-    if h.preserve_initial:
-        conds.append(M(r"h(w_0) = w'_0"))
     cells = _Cells(min(len(h.mapping), ROW_LIMIT))
     rows, more = _limit([[cells.name(w.name), "↦" if not cells.math else M(r"\mapsto"), cells.name(v.name)]
                          for w, v in h.mapping.items()], "states")
     return (_description(h)
             + chips((escape(h.source.name), "from"), (escape(h.target.name), "to"), (f"{len(h.mapping):,}", "states"))
-            + section("Conditions", "all hold") + _ul("✓ " + x for x in conds)
             + section("Mapping") + _table([M("w"), "", M("h(w)")], rows) + more)
 
 
@@ -599,7 +580,7 @@ DEFINITIONS = r"""
           \(R(w,a,v) \in F \times A\); \(M_F \models \varphi\) iff \(w \models \varphi\) for every \(w\).</li>
       <li><b>Reduct</b> \(M'|_\sigma\): \(R(w,a,v) = R'(w,g(a),v)\), \(V(w,p) = V'(w, f(p))\), and
           \((M'|_\sigma \pmodels \varphi) = (M' \pmodels \sigma(\varphi))\).</li>
-      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\) (optional), \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
+      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\), \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
           a <b>model morphism</b> also has \(V(w,p) \tleq V'(h(w), p)\).</li>
     </ul>"""
 

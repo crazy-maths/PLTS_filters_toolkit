@@ -262,6 +262,7 @@ class InterpreterWidget(QWidget):
     model_changed = pyqtSignal(str)
     formula_edited = pyqtSignal(str)
     export_requested = pyqtSignal()
+    clear_requested = pyqtSignal()
     save_requested = pyqtSignal()
 
     def __init__(self):
@@ -327,6 +328,9 @@ class InterpreterWidget(QWidget):
         self.btn_export = button("Export report…", self.export_requested.emit,
                                  tooltip="A LaTeX report of the results shown: values, filters, diagram, every state")
         self.btn_export.setEnabled(False)
+        self.btn_clear = button("Clear results", self.clear_requested.emit, tooltip="Empty the results panel")
+        self.btn_clear.setEnabled(False)
+        buttons.addWidget(self.btn_clear)
         buttons.addWidget(self.btn_export)
         layout.addLayout(buttons)
 
@@ -374,6 +378,7 @@ class InterpreterWidget(QWidget):
     def show_results(self, html: str) -> None:
         self.result.set_html(html)
         self.btn_export.setEnabled(bool(html))
+        self.btn_clear.setEnabled(bool(html))
 
     FILTERED = "Filtered · "     # list prefix of filtered models (classical ⊨ in the LTS M_F)
 

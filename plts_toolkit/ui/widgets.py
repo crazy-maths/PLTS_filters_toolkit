@@ -304,3 +304,29 @@ class FitToScreen(QObject):
                     frame.moveCenter(area.center())
                     obj.move(frame.topLeft())
         return False
+
+
+class OwnTaskbarButtons(QObject):
+    """Application-wide event filter (Windows): every secondary window that can be minimised (editors, drawings,
+    export and load dialogs) gets its own taskbar button. Windows owned by the main window have none, so a
+    minimised one disappeared and clicking the app's taskbar button to find it minimised the whole app; with its
+    own button, minimising hides only that window and the taskbar brings it back."""
+
+    GWL_STYLE, GWL_EXSTYLE = -16, -20
+    WS_MINIMIZEBOX, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW = 0x00020000, 0x00040000, 0x00000080
+
+    def eventFilter(self, obj, event):  # noqa: N802 (Qt API)
+        if event.type() == QEvent.Type.Show and isinstance(obj, QWidget) and obj.isWindow() \
+                and obj.parentWidget() is not None and not obj.property("own_taskbar_button"):
+            obj.setProperty("own_taskbar_button", True)
+            self.give_button(obj)
+        return False
+
+    @classmethod
+    def give_button(cls, w: QWidget) -> None:
+        import ctypes
+        user32 = ctypes.windll.user32
+        hwnd = int(w.winId())
+        ex = user32.GetWindowLongW(hwnd, cls.GWL_EXSTYLE)
+        if user32.GetWindowLongW(hwnd, cls.GWL_STYLE) & cls.WS_MINIMIZEBOX and not ex & cls.WS_EX_TOOLWINDOW:
+            user32.SetWindowLongW(hwnd, cls.GWL_EXSTYLE, ex | cls.WS_EX_APPWINDOW)

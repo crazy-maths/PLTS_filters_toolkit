@@ -120,7 +120,7 @@ def convert(directory: str) -> Tuple[Dict[str, List[dict]], List[str]]:
                     if src in state_names and tgt in state_names and wt != bottom:
                         transitions.append([act, src, tgt, list(wt)])
         out["frame"].append({
-            "name": name, "description": f"Frame of model '{name}' (migrated from v1).",
+            "name": name, "description": f"Frame of model '{name}'.",
             "signature": sig, "twist_structure": ts,
             "states": [{"name": s, "short": worlds[s].get("short_world_name") or s} for s in state_names],
             "initial_state": initial, "transitions": transitions,
@@ -147,9 +147,7 @@ def convert(directory: str) -> Tuple[Dict[str, List[dict]], List[str]]:
     for d in _read(directory, "morphisms.json", "morphisms"):
         out["model_morphism"].append({"name": d["name"], "description": d.get("description", ""),
                                       "source": d["source_model"], "target": d["target_model"],
-                                      "preserve_initial": False, "mapping": d["mapping"]})
-        notes.append(f"Morphism '{d['name']}': v1 did not require initial states to be preserved, "
-                     f"so 'preserve_initial' is false.")
+                                      "mapping": d["mapping"]})
     return out, notes
 
 

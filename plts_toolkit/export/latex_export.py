@@ -443,13 +443,11 @@ def morphism_tex(h: FrameMorphism) -> str:
     kind = "Model morphism" if is_model else "Frame morphism"
     out = _header(kind, h.name) + _description(h)
     out += _facts([("From", tex_text(h.source.name)), ("To", tex_text(h.target.name)),
-                   ("States mapped", f"{len(h.mapping):,}"),
-                   ("Initial state", "preserved" if h.preserve_initial else "not required to be preserved")])
-    conds = [r"$h$ is defined on every state", r"$R(w,a,v)\tleq R'(h(w),a,h(v))$ for every $w,a,v$"]
+                   ("States mapped", f"{len(h.mapping):,}")])
+    conds = [r"$h$ is defined on every state", r"$h(w_0)=w'_0$",
+             r"$R(w,a,v)\tleq R'(h(w),a,h(v))$ for every $w,a,v$"]
     if is_model:
         conds.append(r"$V(w,p)\tleq V'(h(w),p)$ for every $w,p$")
-    if h.preserve_initial:
-        conds.append(r"$h(w_0)=w'_0$")
     out += _section("Conditions (all checked)")
     out += "\\begin{itemize}\n" + "".join(f"  \\item[\\yes] {c}\n" for c in conds) + "\\end{itemize}\n"
     rows = [[_m(tex_name(w.name)), _m(r"\mapsto"), _m(tex_name(v.name))] for w, v in h.mapping.items()]

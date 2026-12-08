@@ -183,14 +183,13 @@ def _load_filtered(d: dict, get: Getter) -> FilteredModel:
 
 def _dump_morphism(h: FrameMorphism) -> dict:
     return {"name": h.name, "description": h.description, "source": h.source.name, "target": h.target.name,
-            "preserve_initial": h.preserve_initial,
             "mapping": {w.name: v.name for w, v in h.mapping.items()}}
 
 
 def _morphism_loader(cls, obj_kind: str):
     def load(d: dict, get: Getter):
         return cls(d["name"], get(obj_kind, d["source"]), get(obj_kind, d["target"]), d["mapping"],
-                   d.get("preserve_initial", True), d.get("description", ""))
+                   d.get("description", ""))
     return load
 
 

@@ -12,7 +12,7 @@ from typing import Any, Iterable, List, Optional, Sequence
 
 from PyQt6.QtCore import Qt, QTimer
 
-from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
+from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit,
                              QPlainTextEdit, QVBoxLayout, QWidget)
 
 from plts_toolkit.persistence import KIND_BY_KEY, Repository
@@ -45,7 +45,7 @@ class ObjectDialog(QDialog):
     kind: str = ""  # key in persistence.KINDS
 
     def __init__(self, repo: Repository, parent: Optional[QWidget] = None, existing: Any = None,
-                 title: Optional[str] = None, intro: str = "", about: str = ""):
+                 title: Optional[str] = None):
         super().__init__(parent)
         self.repo = repo
         self.existing = existing
@@ -54,15 +54,6 @@ class ObjectDialog(QDialog):
                                       else f"New {KIND_BY_KEY[self.kind].title}"))
         self.layout_main = QVBoxLayout(self)
         self.layout_main.setSpacing(10)
-        if intro or about:   # one line; the full explanation is the tooltip of ⓘ
-            row = QHBoxLayout()
-            row.addWidget(label(intro, "hint"), 1)
-            if about:
-                info = label("ⓘ", "hint", wrap=False)
-                info.setToolTip(f"<p style='max-width:420px'>{escape(about)}</p>")
-                info.setAccessibleDescription(about)
-                row.addWidget(info)
-            self.layout_main.addLayout(row)
         self.form = QFormLayout()
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
         self.layout_main.addLayout(self.form)

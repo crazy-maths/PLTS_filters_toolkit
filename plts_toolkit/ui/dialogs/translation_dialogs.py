@@ -32,10 +32,7 @@ class TranslateFormulaDialog(ObjectDialog):
     kind = "formula"
 
     def __init__(self, repo, formula: NamedFormula, parent=None):
-        super().__init__(repo, parent, title=f"Translate '{formula.name}'",
-                         intro="σ(φ) renames the propositions and actions of φ along σ : Σ → Σ'.",
-                         about="The translation is a sentence of the target signature Σ': "
-                               "(M'|σ, w ⊨ᴾ φ) = (M', w ⊨ᴾ σ(φ)) for every Σ'-model M'.")
+        super().__init__(repo, parent, title=f"Translate '{formula.name}'")
         self.formula = formula
         self.resize(560, 300)
         self.combo_sigma = SearchableCombo(morphisms_from(repo, formula.signature.name))

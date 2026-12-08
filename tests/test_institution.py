@@ -81,6 +81,17 @@ class MorphismTest(unittest.TestCase):
         self.assertIn("(acc)", msgs)
         self.assertIn("(val)", msgs)
 
+    def test_initial_state_must_be_preserved(self):
+        M = sample_model()
+        F = M.frame
+        G = Frame("G", F.signature, F.twist_structure, [World(w.name) for w in F.worlds], "w1",
+                  [(a, w.name, v.name, wt) for a, w, v, wt in F.transitions()])
+        with self.assertRaises(ValidationError) as cm:  # identity on states, but w0 is not G's initial state
+            FrameMorphism("h", F, G, {w.name: w.name for w in F.worlds})
+        self.assertEqual(len(cm.exception.errors), 1)
+        self.assertIn("(init)", cm.exception.errors[0])
+        FrameMorphism("id", F, F, {w.name: w.name for w in F.worlds})
+
     def test_partial_mapping(self):
         M = sample_model()
         with self.assertRaises(ValidationError):

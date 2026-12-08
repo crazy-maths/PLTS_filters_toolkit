@@ -83,7 +83,7 @@ def hasse_figure(obj) -> Figure:
         title = f"Lattice {obj.name}"
     elif isinstance(obj, TwistStructure):
         nodes, covers, label, plain = list(obj.elements), obj.truth_covers(), mt_pair, pair_str
-        title = f"Twist structure {obj.name} (truth order $\\leq_t$)"
+        title = f"Twist structure {obj.name}"
     else:
         raise TypeError(f"No Hasse diagram for {type(obj).__name__}.")
     pos = _hasse_layout(nodes, covers)
@@ -103,7 +103,7 @@ def hasse_figure(obj) -> Figure:
 
 
 # ------------------------------------------------------- infinite structures
-def _diamond(ax, corners, labels, fill: str, note: str = "") -> None:
+def _diamond(ax, corners, labels, fill: str) -> None:
     """A filled rhombus: corners = bottom, right, top, left (as (x, y))."""
     ax.add_patch(Polygon(corners, closed=True, facecolor=fill, edgecolor="black", linewidth=1.5, alpha=0.6))
     offsets = [(0, -0.09, "center", "top"), (0.06, 0, "left", "center"), (0, 0.09, "center", "bottom"),
@@ -111,8 +111,6 @@ def _diamond(ax, corners, labels, fill: str, note: str = "") -> None:
     for (x, y), text, (dx, dy, ha, va) in zip(corners, labels, offsets):
         ax.plot([x], [y], "o", color="black")
         ax.text(x + dx, y + dy, text, ha=ha, va=va, fontsize=11, fontweight="bold")
-    if note:
-        ax.text(0, -1.35, note, ha="center", va="top", fontsize=9, color="#555555", wrap=True)
 
 
 def continuum_figure(obj) -> Optional[Figure]:
@@ -127,17 +125,16 @@ def continuum_figure(obj) -> Optional[Figure]:
             ax.text(0.06, y, text, va="center", fontsize=12, fontweight="bold")
         ax.set_xlim(-0.5, 0.8)
         ax.set_ylim(-0.15, 1.15)
-        ax.set_title(f"Lattice {obj.name}: {obj.describe()}\n(a chain: every two elements are comparable)")
+        ax.set_title(f"Lattice {obj.name}")
     elif isinstance(obj, TwistStructure) and isinstance(obj.lattice, Chain):
         L = obj.lattice
         b, t = L.bottom, L.top
         _diamond(ax, [(0, -1), (1, 0), (0, 1), (-1, 0)],
                  [mt_pair((b, t)), mt_pair((t, t)), mt_pair((t, b)), mt_pair((b, b))],
-                 "#cfe2fb", "Up: truth order ≤t (more evidence for, less against).  Right: knowledge order ≤k.\n"
-                            f"Every point (t, f) with t, f in {L.describe()} is an element.")
+                 "#cfe2fb")
         ax.set_xlim(-2.4, 2.4)
-        ax.set_ylim(-1.6, 1.3)
-        ax.set_title(f"Twist structure {obj.name} over {L.name}: the square {L.name} × {L.name}")
+        ax.set_ylim(-1.3, 1.3)
+        ax.set_title(f"Twist structure {obj.name}")
     else:
         return None
     ax.set_aspect("equal")

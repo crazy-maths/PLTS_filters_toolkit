@@ -69,6 +69,11 @@ NEW_ITEMS = [
 FACTORIES = {item[0]: item[2] for item in NEW_ITEMS if item}
 
 
+def _lower(words: str) -> str:
+    """'PLTS Model' → 'PLTS model': lower case for running text, acronyms kept."""
+    return " ".join(w if w.isupper() else w.lower() for w in words.split())
+
+
 class MainWindow(QMainWindow):
     def __init__(self, repo: Repository, theme: ThemeService, settings: Optional[Settings] = None):
         super().__init__()
@@ -104,6 +109,7 @@ class MainWindow(QMainWindow):
         self.interpreter.local_requested.connect(self.evaluate_local)
         self.interpreter.global_requested.connect(self.evaluate_global)
         self.interpreter.export_requested.connect(self.export_results)
+        self.interpreter.clear_requested.connect(self.clear_results)
         self.interpreter.save_requested.connect(self.save_formula)
         self.interpreter.filters.changed.connect(self.on_filters_changed)
         self.interpreter.library.check_requested.connect(self.check_library)
@@ -169,6 +175,8 @@ class MainWindow(QMainWindow):
                 self.new_menu.addAction(text).triggered.connect(lambda _, f=factory: self.create(f))
 
         a_load = self._act("&Load…", self.load_objects, "Ctrl+O", "Load saved objects into the Project Explorer")
+        a_delete_saved = self._act("&Delete…", self.delete_objects, None,
+                                   "Delete saved objects from disk, without loading them first")
         a_close_all = self._act("Close all", self.close_all, None, "Empty the Project Explorer (nothing is deleted)")
         a_reload = self._act("Re-read files from disk", self.reload, "F5")
         a_quit = self._act("&Quit", self.close, "Ctrl+Q")
@@ -203,6 +211,7 @@ class MainWindow(QMainWindow):
         self.new_menu.menuAction().setShortcut(QKeySequence("Ctrl+N"))   # shown in the menu; see the shortcut below
         m.addMenu(self.new_menu)
         m.addAction(a_load)
+        m.addAction(a_delete_saved)
         m.addMenu(self.recent_menu)
         for a in (None, a_close_all, a_reload, None, a_quit):
             m.addSeparator() if a is None else m.addAction(a)
@@ -416,6 +425,39 @@ class MainWindow(QMainWindow):
             self.show_details(*last)
         self.report_problems(problems)
 
+    @handle_ui_errors
+    def delete_objects(self, _checked: bool = False) -> None:
+        """File → Delete…: choose saved objects (loaded or not) and delete them from disk."""
+        kind = self.current[0] if self.current else None
+        d = LoadDialog(self.repo, self.workspace, self, kind, deleting=True)
+        if not d.exec():
+            return
+        title = KIND_BY_KEY[d.selected[0][0]]
+        names = [n for _, n in d.selected]
+        what = (f"{_lower(title.title)} '{names[0]}'" if len(names) == 1
+                else f"these {len(names)} {_lower(title.plural)}:\n" + "\n".join(f"  • {n}" for n in names[:15])
+                + (f"\n  … and {len(names) - 15} more" if len(names) > 15 else ""))
+        if not ErrorHandler.ask_confirmation("Delete from disk", f"Delete {what} permanently from disk?", self):
+            return
+        pending, problems = list(d.selected), []
+        while pending:   # objects of one kind may use each other (e.g. a reduct of a frame): retry until stuck
+            left = []
+            for k, n in pending:
+                try:
+                    self.workspace.delete(k, n)
+                except ValueError as e:
+                    left.append((k, n, str(e)))
+            if len(left) == len(pending):
+                problems = [e for _, _, e in left]
+                break
+            pending = [(k, n) for k, n, _ in left]
+        self.refresh()
+        done = len(d.selected) - len(problems)
+        self.statusBar().showMessage(f"Deleted {done} {_lower(title.title) if done == 1 else _lower(title.plural)}.",
+                                     5000)
+        if problems:
+            self.notify(f"{len(problems)} not deleted: other objects use them.", "warning", problems)
+
     def fill_recent_menu(self) -> None:
         self.recent_menu.clear()
         recent = self.settings.recent()
@@ -567,9 +609,9 @@ class MainWindow(QMainWindow):
         self.settings.add_recent(kind, obj.name)
         self.refresh(select=(kind, obj.name))
         self.show_details(kind, obj.name)
-        self.statusBar().showMessage(f"Saved {KIND_BY_KEY[kind].title.lower()} '{obj.name}'.", 5000)
+        self.statusBar().showMessage(f"Saved {_lower(KIND_BY_KEY[kind].title)} '{obj.name}'.", 5000)
         if notes:
-            self.notify(f"Saved {KIND_BY_KEY[kind].title.lower()} '{obj.name}'; also created:", "info", notes)
+            self.notify(f"Saved {_lower(KIND_BY_KEY[kind].title)} '{obj.name}'; also created:", "info", notes)
 
     @handle_ui_errors
     def edit(self, kind: str, name: str) -> None:
@@ -586,7 +628,7 @@ class MainWindow(QMainWindow):
 
     @handle_ui_errors
     def delete(self, kind: str, name: str) -> None:
-        title = KIND_BY_KEY[kind].title.lower()
+        title = _lower(KIND_BY_KEY[kind].title)
         if ErrorHandler.ask_confirmation("Delete from disk",
                                          f"Delete {title} '{name}' permanently from disk?\n\n"
                                          "(To only remove it from the Project Explorer, use Close.)", self):
@@ -686,6 +728,14 @@ class MainWindow(QMainWindow):
             self.result_stack.append(self.last_action)
         self.last_action = action
         action()
+
+    def clear_results(self) -> None:
+        """Empties the results panel (the formula, history and library are kept)."""
+        self.last_results = None
+        self.last_action = None
+        self.result_stack.clear()
+        self.result_model = None
+        self.interpreter.show_results("")
 
     def go_back(self) -> None:
         if self.result_stack:

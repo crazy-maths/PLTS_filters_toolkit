@@ -3,7 +3,7 @@
   "frames": [
     {
       "name": "Game",
-      "description": "Frame of model 'Game' (migrated from v1).",
+      "description": "Frame of model 'Game'.",
       "signature": "Game",
       "twist_structure": "Nine",
       "states": [
@@ -25,7 +25,7 @@
     },
     {
       "name": "Robot",
-      "description": "Frame of model 'Robot' (migrated from v1).",
+      "description": "Frame of model 'Robot'.",
       "signature": "Robot",
       "twist_structure": "Nine",
       "states": [
@@ -46,7 +46,7 @@
     },
     {
       "name": "PLTS Paper",
-      "description": "Frame of model 'PLTS Paper' (migrated from v1).",
+      "description": "Frame of model 'PLTS Paper'.",
       "signature": "PLTS Paper",
       "twist_structure": "Four",
       "states": [
@@ -63,7 +63,7 @@
     },
     {
       "name": "Options Trading",
-      "description": "Frame of model 'Options Trading' (migrated from v1).",
+      "description": "Frame of model 'Options Trading'.",
       "signature": "Options Trading",
       "twist_structure": "Nine",
       "states": [
@@ -88,7 +88,7 @@
     },
     {
       "name": "PLTS_N Paper",
-      "description": "Frame of model 'PLTS_N Paper' (migrated from v1).",
+      "description": "Frame of model 'PLTS_N Paper'.",
       "signature": "PLTS_N Paper",
       "twist_structure": "Nine",
       "states": [

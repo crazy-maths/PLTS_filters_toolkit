@@ -17,10 +17,7 @@ class FormulaDialog(ObjectDialog):
     kind = "formula"
 
     def __init__(self, repo, parent=None, text: str = "", signature: str = "", name: str = ""):
-        super().__init__(repo, parent, title="Save formula to the library",
-                         intro="A named formula of a signature Σ; it can be checked in every model of Σ.",
-                         about="Saved formulas are sentences of Sen(Σ): they use only the propositions and "
-                               "actions of Σ. Tick several in the library to check them together.")
+        super().__init__(repo, parent, title="Save formula to the library")
         self.resize(560, 300)
         self.name_input.setText(name)
         self.name_input.setPlaceholderText("e.g. Safety, Liveness, P1")

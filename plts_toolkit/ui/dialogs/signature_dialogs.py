@@ -14,8 +14,7 @@ class SignatureDialog(ObjectDialog):
     kind = "signature"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="Σ = (Prop, Act): the propositions and actions.",
-                         about="Names may use letters, digits and '_'.")
+        super().__init__(repo, parent)
         self.resize(420, 180)
         self.props_input = QLineEdit()
         self.props_input.setPlaceholderText("comma separated, e.g. p, q, Win1")
@@ -33,7 +32,7 @@ class SignatureMorphismDialog(ObjectDialog):
     kind = "signature_morphism"
 
     def __init__(self, repo, parent=None):
-        super().__init__(repo, parent, intro="σ = (f, g): Σ → Σ′ maps every symbol of Σ to one of Σ′.")
+        super().__init__(repo, parent)
         self.resize(560, 520)
         self.combo_source = QComboBox()
         self.combo_target = QComboBox()

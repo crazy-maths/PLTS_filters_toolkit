@@ -19,17 +19,15 @@ FrameLike = Union[Frame, Model]
 class FrameMorphism:
     """h : F → F'  such that
         (total)  h is defined on every state of F,
-        (init)   h(w0) = w0'                     — only if `preserve_initial`,
+        (init)   h(w0) = w0',
         (acc)    R(w, a, v) ≤t R'(h w, a, h v)   for every action a and states w, v.
     """
 
     def __init__(self, name: str, source: FrameLike, target: FrameLike,
-                 mapping: Mapping[WorldRef, WorldRef], preserve_initial: bool = True,
-                 description: str = ""):
+                 mapping: Mapping[WorldRef, WorldRef], description: str = ""):
         self.name = name
         self.source = source
         self.target = target
-        self.preserve_initial = preserve_initial
         self.description = description
         self.mapping: Dict[World, World] = {}
         raise_if(self._errors(mapping))
@@ -55,7 +53,7 @@ class FrameMorphism:
         if errors:
             return errors
 
-        if self.preserve_initial and self.mapping[src.initial_world] != tgt.initial_world:
+        if self.mapping[src.initial_world] != tgt.initial_world:
             errors.append(f"(init) h({src.initial_world.name}) = {self.mapping[src.initial_world].name}, "
                           f"not the initial state {tgt.initial_world.name}.")
         leq = tgt.twist_structure.truth_leq
@@ -81,11 +79,10 @@ class ModelMorphism(FrameMorphism):
     """
 
     def __init__(self, name: str, source: Model, target: Model,
-                 mapping: Mapping[WorldRef, WorldRef], preserve_initial: bool = True,
-                 description: str = ""):
+                 mapping: Mapping[WorldRef, WorldRef], description: str = ""):
         if not isinstance(source, Model) or not isinstance(target, Model):
             raise TypeError("A model morphism relates two Models.")
-        super().__init__(name, source, target, mapping, preserve_initial, description)
+        super().__init__(name, source, target, mapping, description)
 
     def _extra_errors(self) -> List[str]:
         src, tgt = self.source, self.target
