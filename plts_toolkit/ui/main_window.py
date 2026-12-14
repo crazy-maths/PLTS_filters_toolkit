@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from html import escape
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QAction, QDesktopServices, QKeySequence, QShortcut
@@ -42,8 +42,8 @@ from plts_toolkit.visualization import figure_for
 
 logger = get_logger("MainWindow")
 
-VISUAL_KINDS = {"lattice", "twist_structure", "frame", "model", "filtered_model", "frame_morphism",
-                "model_morphism"}
+VISUAL_KINDS = {"lattice", "twist_structure", "lattice_filter", "twist_filter", "frame", "model", "filtered_model",
+                "frame_morphism", "model_morphism"}
 EDIT_DIALOGS = {"frame": FrameDialog, "model": ModelDialog}
 EXPORT_PARTS = {     # (has a diagram, has tables) per kind, for the export dialog
     "lattice": (True, True), "twist_structure": (True, True), "frame": (True, True), "model": (True, True),
@@ -572,18 +572,40 @@ class MainWindow(QMainWindow):
     def _editable(kind: str, obj) -> bool:
         return kind in EDIT_DIALOGS and not isinstance(getattr(obj, "origin", None), ReductOrigin)
 
+    def _filters_for(self, kind: str, name: str) -> Dict[str, Tuple[str, str]]:
+        """Saved filters that can be painted on the Hasse diagram of a lattice or twist structure, by label.
+        On a twist structure a prime filter F of its lattice shows the designated set F × A."""
+        prime = {f"Prime filter {n}": ("lattice_filter", n) for n in self.repo.names("lattice_filter")}
+        if kind == "lattice":
+            return {k: v for k, v in prime.items() if self.repo.entry(*v)["lattice"] == name}
+        lattice = self.repo.entry("twist_structure", name)["lattice"]
+        twist = {f"Twist filter {n}": ("twist_filter", n) for n in self.repo.names("twist_filter")
+                 if self.repo.entry("twist_filter", n)["twist_structure"] == name}
+        return {**twist, **{k: v for k, v in prime.items() if self.repo.entry(*v)["lattice"] == lattice}}
+
     @handle_ui_errors
     def visualize(self, kind: str, name: str) -> None:
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            fig = figure_for(self.repo.get(kind, name))
-        finally:
-            QApplication.restoreOverrideCursor()
+        current = ""
+        if kind in ("lattice_filter", "twist_filter"):   # a filter is drawn on its structure, painted
+            current = f"{'Prime' if kind == 'lattice_filter' else 'Twist'} filter {name}"
+            kind, name = ("lattice", self.repo.entry(kind, name)["lattice"]) if kind == "lattice_filter" \
+                else ("twist_structure", self.repo.entry(kind, name)["twist_structure"])
+        obj = self.repo.get(kind, name)
+        filters = self._filters_for(kind, name) if kind in ("lattice", "twist_structure") else {}
+
+        def draw(label: Optional[str]):
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            try:
+                return figure_for(obj, self.repo.get(*filters[label]) if label else None)
+            finally:
+                QApplication.restoreOverrideCursor()
+
+        fig = draw(current or None)
         if fig is None:
             self.notify(f"'{name}' is infinite and has no picture of this kind. Its details page describes it, "
                         "and the calculator computes with it.")
             return
-        FigureWindow(fig, f"{KIND_BY_KEY[kind].title}: {name}", self).show()
+        FigureWindow(fig, f"{KIND_BY_KEY[kind].title}: {name}", self, list(filters), draw, current).show()
 
     @handle_ui_errors
     def open_calculator(self, _checked: bool = False) -> None:
@@ -658,7 +680,7 @@ class MainWindow(QMainWindow):
     def on_model_changed(self, name: str) -> None:
         if name and self.repo.has("model", name):
             M = self.repo.get("model", name)
-            self.interpreter.set_worlds([w.name for w in M.worlds], M.initial_world.name)
+            self.interpreter.set_worlds([w.name for w in M.worlds], M.initial_world.name if M.initial_world else "")
             self.interpreter.set_filters(self.workspace.twist_filters_on(M.twist_structure.lattice.name))
         else:
             self.interpreter.set_worlds([])

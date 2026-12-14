@@ -139,7 +139,7 @@ def _dump_frame(F: Frame) -> dict:
         "signature": F.signature.name,
         "twist_structure": F.twist_structure.name,
         "states": [{"name": w.name, "short": w.short_name} for w in F.worlds],
-        "initial_state": F.initial_world.name,
+        "initial_state": F.initial_world.name if F.initial_world else None,
         "transitions": [[a, w.name, v.name, list(wt)] for a, w, v, wt in F.transitions()],
     }
 
@@ -149,7 +149,7 @@ def _load_frame(d: dict, get: Getter) -> Frame:
         r = d["reduct_of"]
         return frame_reduct(get("frame", r["frame"]), get("signature_morphism", r["signature_morphism"]), d["name"])
     return Frame(d["name"], get("signature", d["signature"]), get("twist_structure", d["twist_structure"]),
-                 [World(s["name"], s.get("short", "")) for s in d["states"]], d["initial_state"],
+                 [World(s["name"], s.get("short", "")) for s in d["states"]], d.get("initial_state"),
                  [(a, w, v, wt) for a, w, v, wt in d.get("transitions", [])], d.get("description", ""))
 
 

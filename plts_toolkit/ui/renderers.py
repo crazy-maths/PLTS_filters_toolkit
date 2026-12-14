@@ -177,17 +177,17 @@ def twist_filter(F: TwistFilter, c: Colors) -> str:
 
 # ----------------------------------------------------------- signatures
 def signature(S: Signature, c: Colors) -> str:
-    return (chips((str(len(S.propositions)), "propositions"), (str(len(S.actions)), "actions"))
-            + section("Propositions") + _p(M(tex_set(sorted(S.propositions), tex_name)))
-            + section("Actions") + _p(M(tex_set(sorted(S.actions), tex_name))))
+    return (chips((str(len(S.actions)), "actions"), (str(len(S.propositions)), "propositions"))
+            + section("Actions") + _p(M(tex_set(sorted(S.actions), tex_name)))
+            + section("Propositions") + _p(M(tex_set(sorted(S.propositions), tex_name))))
 
 
 def signature_morphism(s: SignatureMorphism, c: Colors) -> str:
     rows = [[M(tex_name(p)), M(r"\mapsto"), M(tex_name(q))] for p, q in sorted(s.prop_map.items())]
     acts = [[M(tex_name(a)), M(r"\mapsto"), M(tex_name(b))] for a, b in sorted(s.act_map.items())]
     return (chips((escape(s.source.name), "from"), (escape(s.target.name), "to"))
-            + section("Propositions", M("f")) + _table([M("p"), "", M("f(p)")], rows)
-            + section("Actions", M("g")) + _table([M("a"), "", M("g(a)")], acts))
+            + section("Actions", M("g")) + _table([M("a"), "", M("g(a)")], acts)
+            + section("Propositions", M("f")) + _table([M("p"), "", M("f(p)")], rows))
 
 
 # ----------------------------------------------------------- structures
@@ -195,7 +195,7 @@ def _structure_chips(obj, *extra: Tuple[str, str]) -> str:
     n_tr = sum(1 for _ in obj.transitions())
     return chips((f"{len(obj.worlds):,}", "states"), (f"{n_tr:,}", "transitions"),
                  (str(len(obj.actions)), "actions"), *extra,
-                 (M(tex_name(obj.initial_world.short_name)), "initial"))
+                 *([(M(tex_name(obj.initial_world.short_name)), "initial")] if obj.initial_world else []))
 
 
 def _transitions(obj, weighted: bool = True) -> str:
@@ -570,8 +570,8 @@ DEFINITIONS = r"""
     <ul>
       <li><b>Prime filter</b> \(F \subsetneq A\), non-empty: \(a \in F \text{ and } b \in F \iff a \sqcap b \in F\)
           and \(a \in F \text{ or } b \in F \iff a \sqcup b \in F\); its <b>twist filter</b> is \(F \times A\).</li>
-      <li><b>Signature</b> \(\Sigma = (\mathrm{Prop}, \mathrm{Act})\) and <b>signature morphisms</b>
-          \(\sigma = (f, g) : \Sigma \to \Sigma'\); a <b>frame</b> is \((W, w_0, R)\) and a <b>PLTS model</b> adds
+      <li><b>Signature</b> \(\Sigma = (\mathrm{Act}, \mathrm{Prop})\) and <b>signature morphisms</b>
+          \(\sigma = (f, g) : \Sigma \to \Sigma'\); a <b>frame</b> is \((W, R)\), optionally with an initial state \(w_0\), and a <b>PLTS model</b> adds
           \(V\).</li>
       <li><b>Filtered model</b> \(M_F\): the LTS that keeps the transitions and propositions whose value is in
           \(F \times A\). It is evaluated with the classical satisfaction \(\models\) (choose it in the
@@ -580,7 +580,7 @@ DEFINITIONS = r"""
           \(R(w,a,v) \in F \times A\); \(M_F \models \varphi\) iff \(w \models \varphi\) for every \(w\).</li>
       <li><b>Reduct</b> \(M'|_\sigma\): \(R(w,a,v) = R'(w,g(a),v)\), \(V(w,p) = V'(w, f(p))\), and
           \((M'|_\sigma \pmodels \varphi) = (M' \pmodels \sigma(\varphi))\).</li>
-      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\), \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
+      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\) when \(F\) has an initial state, \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
           a <b>model morphism</b> also has \(V(w,p) \tleq V'(h(w), p)\).</li>
     </ul>"""
 
@@ -593,7 +593,7 @@ WELCOME_STEPS = [  # (link, title, LaTeX or text under it)
     ("new:lattice", "Lattice", r"\((A, \sqcap, \sqcup, \to)\)"),
     ("new:twist_structure", "Twist structure", r"\(A \times A\)"),
     ("new:lattice_filter", "Prime filter", r"\(F \subsetneq A\)"),
-    ("new:signature", "Signature", r"\((\mathrm{Prop}, \mathrm{Act})\)"),
+    ("new:signature", "Signature", r"\((\mathrm{Act}, \mathrm{Prop})\)"),
     ("new:frame", "Frame", r"\((W, w_0, R)\)"),
     ("new:model", "PLTS model", r"\((W, R, V)\)"),
 ]

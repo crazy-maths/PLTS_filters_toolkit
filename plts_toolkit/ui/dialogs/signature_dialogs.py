@@ -16,12 +16,12 @@ class SignatureDialog(ObjectDialog):
     def __init__(self, repo, parent=None):
         super().__init__(repo, parent)
         self.resize(420, 180)
-        self.props_input = QLineEdit()
-        self.props_input.setPlaceholderText("comma separated, e.g. p, q, Win1")
         self.actions_input = QLineEdit()
         self.actions_input.setPlaceholderText("comma separated, e.g. a, heads, tails")
-        self.form.addRow("Propositions:", self.props_input)
+        self.props_input = QLineEdit()
+        self.props_input.setPlaceholderText("comma separated, e.g. p, q, Win1")
         self.form.addRow("Actions:", self.actions_input)
+        self.form.addRow("Propositions:", self.props_input)
         self.add_buttons()
 
     def build(self) -> Signature:
@@ -43,10 +43,10 @@ class SignatureMorphismDialog(ObjectDialog):
         self.form.addRow("Target Σ':", self.combo_target)
         self.prop_combos: Dict[str, QComboBox] = {}
         self.act_combos: Dict[str, QComboBox] = {}
-        self.layout_main.addWidget(QLabel("<b>Propositions</b> f: Prop → Prop'"))
-        self.table_props = self._table("p", "f(p)")
         self.layout_main.addWidget(QLabel("<b>Actions</b> g: Act → Act'"))
         self.table_acts = self._table("a", "g(a)")
+        self.layout_main.addWidget(QLabel("<b>Propositions</b> f: Prop → Prop'"))
+        self.table_props = self._table("p", "f(p)")
         self.add_buttons()
         self.populate()
 

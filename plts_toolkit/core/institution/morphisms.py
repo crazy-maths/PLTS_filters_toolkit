@@ -19,7 +19,7 @@ FrameLike = Union[Frame, Model]
 class FrameMorphism:
     """h : F → F'  such that
         (total)  h is defined on every state of F,
-        (init)   h(w0) = w0',
+        (init)   h(w0) = w0'                     — whenever F has an initial state (F' must have one too),
         (acc)    R(w, a, v) ≤t R'(h w, a, h v)   for every action a and states w, v.
     """
 
@@ -53,9 +53,11 @@ class FrameMorphism:
         if errors:
             return errors
 
-        if self.mapping[src.initial_world] != tgt.initial_world:
-            errors.append(f"(init) h({src.initial_world.name}) = {self.mapping[src.initial_world].name}, "
-                          f"not the initial state {tgt.initial_world.name}.")
+        w0, v0 = src.initial_world, tgt.initial_world
+        if w0 is not None and v0 is None:
+            errors.append(f"(init) '{src.name}' has the initial state {w0.name}, but '{tgt.name}' has none.")
+        elif w0 is not None and self.mapping[w0] != v0:
+            errors.append(f"(init) h({w0.name}) = {self.mapping[w0].name}, not the initial state {v0.name}.")
         leq = tgt.twist_structure.truth_leq
         for a, w, v, wt in src.transitions():
             hw, hv = self.mapping[w], self.mapping[v]

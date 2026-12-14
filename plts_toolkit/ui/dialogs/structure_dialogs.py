@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 from PyQt6.QtCore import QSortFilterProxyModel, Qt, QTimer
-from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLineEdit,
+from PyQt6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView, QLineEdit,
                              QTabWidget, QVBoxLayout, QWidget)
 
 from plts_toolkit.core.algebra import Pair, TwistStructure, pair_str
@@ -20,6 +20,7 @@ from plts_toolkit.ui.dialogs.base import ObjectDialog, bullet_html, error_lines,
 from plts_toolkit.ui.dialogs.bulk_dialogs import (GenerateStatesDialog,
                                      TextImportDialog, export_text)
 from plts_toolkit.ui.dialogs.history import EditorHistory
+from plts_toolkit.ui.error_dialogs import ErrorHandler
 from plts_toolkit.ui.dialogs.tables import MappingModel, MatrixModel, StatesModel, TransitionsModel, TransitionStore, ValuationModel
 from plts_toolkit.ui.widgets import (NameDelegate, SearchableCombo, TwistDelegate, button, label, set_role,
                         table_view)
@@ -78,8 +79,8 @@ class FrameDialog(ObjectDialog):
         self.tabs = QTabWidget()
         self.layout_main.addWidget(self.tabs, 1)
         self.tabs.addTab(self._states_tab(), "")
-        self.tabs.addTab(self._transitions_tab(), "")
-        self.tabs.addTab(self._matrix_tab(), "Matrix")
+        self.tabs.addTab(self._transitions_tab(), "Import CSV")
+        self.tabs.addTab(self._matrix_tab(), "")
         self.tabs.currentChanged.connect(self.on_tab)
         self.combo_twist.currentTextChanged.connect(self.on_twist_changed)
         self.combo_sig.currentTextChanged.connect(lambda _: self.refresh_actions())
@@ -89,7 +90,9 @@ class FrameDialog(ObjectDialog):
             self.combo_sig.setCurrentText(existing.signature.name)
             self.combo_twist.setCurrentText(existing.twist_structure.name)
             self.states.add([(w.name, w.short_name if w.short_name != w.name else "") for w in existing.worlds])
-            self.initial.setCurrentText(existing.initial_world.name)
+            self.has_initial.setChecked(existing.initial_world is not None)
+            if existing.initial_world is not None:
+                self.initial.setCurrentText(existing.initial_world.name)
             self.store.items = {(a, w.name, v.name): wt for a, w, v, wt in existing.transitions()}
         self.refresh_actions()
         self.on_states_changed()
@@ -98,6 +101,7 @@ class FrameDialog(ObjectDialog):
         # every change of the data is a step of the undo history
         for signal in (self.states.changed, self.states.dataChanged, self.list_model.modelReset,
                        self.list_model.dataChanged, self.matrix_model.dataChanged, self.initial.currentTextChanged,
+                       self.has_initial.toggled,
                        self.combo_sig.currentTextChanged, self.combo_twist.currentTextChanged):
             signal.connect(self.history.schedule)
         self.history.reset()
@@ -105,10 +109,11 @@ class FrameDialog(ObjectDialog):
     # ----------------------------------------------------------- undo/redo
     def _snapshot(self):
         return (self.combo_sig.currentText(), self.combo_twist.currentText(),
-                tuple(tuple(r) for r in self.states.rows), dict(self.store.items), self.initial.currentText())
+                tuple(tuple(r) for r in self.states.rows), dict(self.store.items), self.initial.currentText(),
+                self.has_initial.isChecked())
 
     def _restore(self, state) -> None:
-        sig, twist, rows, items, initial = state
+        sig, twist, rows, items, initial, has_initial = state
         self.combo_sig.setCurrentText(sig)
         self.combo_twist.setCurrentText(twist)
         self.states.rows = [list(r) for r in rows]
@@ -118,6 +123,7 @@ class FrameDialog(ObjectDialog):
         self.list_model.reset()
         self.matrix_model.set_action(self.matrix_action.currentText())
         self.initial.setCurrentText(initial)
+        self.has_initial.setChecked(has_initial)
 
     # -------------------------------------------------------------- helpers
     def twist(self) -> Optional[TwistStructure]:
@@ -153,12 +159,16 @@ class FrameDialog(ObjectDialog):
             button("Export…", lambda: export_text(self, f"{self.name_input.text() or 'frame'}_states.csv",
                                                   gen.format_states(self.states.rows))),
             None,
-            button("Remove selected", self.remove_states)))
+            button("Remove selected", self.remove_states),
+            button("Remove all", self.remove_all_states, tooltip="Remove every state and every transition")))
         lay.addWidget(self.states_view, 1)
         row = QHBoxLayout()
-        row.addWidget(label("&Initial state:", wrap=False))
+        self.has_initial = QCheckBox("&Initial state:")
+        self.has_initial.setToolTip("Untick for a frame without an initial state")
+        self.has_initial.setChecked(True)
         self.initial = SearchableCombo()
-        row.itemAt(0).widget().setBuddy(self.initial)
+        self.has_initial.toggled.connect(self.initial.setEnabled)
+        row.addWidget(self.has_initial)
         row.addWidget(self.initial, 1)
         lay.addLayout(row)
         lay.addWidget(label("Double-click a cell to rename. Renaming a state keeps its transitions.", "hint"))
@@ -195,6 +205,16 @@ class FrameDialog(ObjectDialog):
         if rows:
             self.store.drop_states(self.states.remove(rows))
 
+    def remove_all_states(self) -> None:
+        n = len(self.states.rows)
+        if n and ErrorHandler.ask_confirmation(
+                "Remove all states", f"Remove all {n:,} states and their {len(self.store.items):,} transitions?\n"
+                "Undo brings them back.", self):
+            self.store.items.clear()
+            self.states.remove(range(n))
+            self.list_model.reset()
+            self.matrix_model.set_action(self.matrix_action.currentText())
+
     def on_state_renamed(self, old: str, new: str) -> None:
         self.store.rename_state(old, new)
         if self.initial.currentText() == old:
@@ -223,10 +243,11 @@ class FrameDialog(ObjectDialog):
             button("Export…", lambda: export_text(self, f"{self.name_input.text() or 'frame'}_transitions.csv",
                                                   gen.format_transitions((*k, w) for k, w in self.store.items.items()))),
             None,
-            button("Remove selected", self.remove_transitions)))
+            button("Remove selected", self.remove_transitions),
+            button("Remove all", self.remove_all_transitions, tooltip="Remove every transition; states stay")))
         lay.addWidget(_filter_box(self.list_proxy, "Filter transitions by action or state…"))
         lay.addWidget(self.list_view, 1)
-        lay.addWidget(label("New transitions are made in the Matrix tab or with Import…; double-click a weight "
+        lay.addWidget(label("New transitions are made in the Transitions tab or with Import…; double-click a weight "
                             "to change it.", "hint"))
         return tab
 
@@ -267,8 +288,16 @@ class FrameDialog(ObjectDialog):
         self.store.keep(lambda k, w: k not in keys)
         self.list_model.reset()
 
+    def remove_all_transitions(self) -> None:
+        n = len(self.store.items)
+        if n and ErrorHandler.ask_confirmation(
+                "Remove all transitions", f"Remove all {n:,} transitions?\nUndo brings them back.", self):
+            self.store.items.clear()
+            self.list_model.reset()
+            self.matrix_model.set_action(self.matrix_action.currentText())
+
     def update_counts(self) -> None:
-        self.tabs.setTabText(1, f"Transitions ({len(self.store.items):,})")
+        self.tabs.setTabText(2, f"Transitions ({len(self.store.items):,})")
 
     # --------------------------------------------------------------- matrix
     def _matrix_tab(self) -> QWidget:
@@ -312,7 +341,10 @@ class FrameDialog(ObjectDialog):
         if stale:
             raise ValueError(f"{len(stale)} transitions use actions that are not in '{sig.name}' "
                              f"(e.g. '{stale[0][0]}'). Remove them or choose another signature.")
-        return Frame(name, sig, T, [World(n, s) for n, s in self.states.rows], self.initial.currentText(),
+        initial = self.initial.currentText() if self.has_initial.isChecked() else None
+        if self.has_initial.isChecked() and not initial:
+            raise ValueError("Choose the initial state, or untick 'Initial state'.")
+        return Frame(name, sig, T, [World(n, s) for n, s in self.states.rows], initial,
                      [(a, s, t, w) for (a, s, t), w in self.store.items.items()], self.desc.toPlainText().strip())
 
 
@@ -576,8 +608,9 @@ class MorphismDialog(ObjectDialog):
             self.mapping.load([], {})
             return
         targets = {w.name for w in T.worlds}
-        default = {w.name: (T.initial_world.name if w == S.initial_world else
-                            w.name if w.name in targets else T.initial_world.name) for w in S.worlds}
+        fallback = (T.initial_world or T.worlds[0]).name
+        default = {w.name: (T.initial_world.name if T.initial_world and w == S.initial_world else
+                            w.name if w.name in targets else fallback) for w in S.worlds}
         self.mapping.load([w.name for w in S.worlds], default)
 
     def map_equal_names(self) -> None:

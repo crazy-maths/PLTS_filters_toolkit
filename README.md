@@ -211,12 +211,12 @@ The toolkit follows an institution-theoretic view of PLTSs, parameterised by a t
 - **Infinite lattices:** closed real intervals [a, b], such as the unit interval [0, 1], whose twist structure is the square [a, b] × [a, b]. They are stored by their endpoints, not by their elements, and are valid by construction: a closed real interval is a complete chain, so it is a complete distributive residuated lattice; the test suite additionally checks the laws on random samples. Values are exact rationals (`0.25`, `1/3`). On the interval, x ⊓ y = min(x, y), x ⊔ y = max(x, y), and x → y is the upper end of the interval when x ≤ y, and y otherwise.
 - **Twist structures:** pairs $(t, f) \in A \times A$ (evidence for, evidence against), with truth and knowledge orders; product (x1,y1) ⊙ (x2,y2) = (x1 ⊓ x2, (x1 → y2) ⊓ (x2 → y1)) and its right adjoint (x1,y1) ⇒ (x2,y2) = ((x1 → x2) ⊓ (y2 → y1), x1 ⊓ y2).
 - **Prime filters** on lattices ((a ∈ F and b ∈ F) ⇔ a ⊓ b ∈ F, (a ∈ F or b ∈ F) ⇔ a ⊔ b ∈ F): a set of elements on a finite lattice (the bottom is not offered: a prime filter is proper), or a threshold {x ≥ t} or {x > t} on a real interval, and the **twist filters** $F \times A$ they induce (created automatically for every matching twist structure).
-- **Hasse diagrams** of lattices and of the truth order of twist structures.
+- **Hasse diagrams** of lattices and of the truth order of twist structures. The *Filter* drop-down of the drawing paints the elements of a chosen prime or twist filter in a second colour (on infinite structures: the part above the threshold); drawing a filter opens its structure with that filter painted.
 
 ### 2. Institution
 
-- **Signatures** $\Sigma = (Prop, Act)$ and **signature morphisms** $\sigma = (f, g)$.
-- **Frames:** a non-empty set of states $W$, an initial state and weighted transitions $R : W \times Act \times W \to A^2$; transitions that are not given have value $(0, 1)$.
+- **Signatures** $\Sigma = (Act, Prop)$ and **signature morphisms** $\sigma = (f, g)$.
+- **Frames:** a non-empty set of states $W$, an optional initial state (*Initial state* checkbox) and weighted transitions $R : W \times Act \times W \to A^2$; transitions that are not given have value $(0, 1)$.
 - **PLTS models:** a frame plus a valuation $V : W \times Prop \to A^2$ (several models can share one frame), as in Definition 2 of the theory.
 - **Filtered models:** the crisp model (an LTS) $M_F$ keeping the transitions and propositions whose value lies in a twist filter. Filtered models open in the Project Explorer are listed in the Satisfaction panel (*Filtered · name*) and are evaluated with the **classical satisfaction** $\models$: $w \models p$ iff $V(w, p) \in F \times A$, $\neg$ and $\wedge$ as usual, $w \models \langle a\rangle\varphi$ iff some $a$-successor in $M_F$ satisfies $\varphi$, and $M_F \models \varphi$ iff every state does. Their filter is fixed, so the *Filters* button is disabled. The results show ✓/✗ per state; library checks, the history and the LaTeX report work as for PLTS models.
 - **Reducts** of PLTS models along a signature morphism (File → New → Reduct…: choose σ : Σ → Σ′ and a model over Σ′).
@@ -233,10 +233,10 @@ The toolkit follows an institution-theoretic view of PLTSs, parameterised by a t
 
 ### 4. Large Models
 
-- **Generate states** in one go (prefix + numbers, e.g. `s0 … s9999`), or import them from text/CSV.
-- **Transitions** are entered in the *Matrix* tab (one drop-down per cell, for each action) or imported from text/CSV (*Import…* on the *Transitions* tab: `action, source, target[, t, f]`).
+- **Generate states** in one go (prefix + numbers, e.g. `s0 … s9999`), or import them from text/CSV. *Remove all* clears every state (or every transition) at once; Undo brings them back.
+- **Transitions** are entered in the *Transitions* tab (one drop-down per cell, for each action) or imported from text/CSV (*Import…* on the *Import CSV* tab: `action, source, target[, t, f]`).
 - **Valuations** are entered in the model editor's grid (a drop-down per state and proposition) or imported from text/CSV (`state, proposition, t, f`).
-- Every frame and valuation can be **exported** as CSV. Editors, satisfaction and drawings stay responsive with thousands of states (drawings show the 150 states nearest the initial state).
+- Every frame and valuation can be **exported** as CSV. Editors, satisfaction and drawings stay responsive with thousands of states (drawings show the 150 states nearest the initial state, or the first state).
 - **Fast evaluation:** global satisfaction and library checks compute each subformula once for all states, with the twist operations looked up after their first use (about 1.6 s for 50,000 states and a formula with eight modalities). From 2,000 states they run in the background with a progress bar and a *Cancel* button; the window stays responsive.
 
 Text formats (one item per line, `,` `;` or tab separated, `#` for comments):

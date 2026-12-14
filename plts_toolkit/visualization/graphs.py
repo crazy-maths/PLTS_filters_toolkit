@@ -18,7 +18,7 @@ from matplotlib.mathtext import MathTextParser
 from matplotlib.patches import PathPatch, Polygon
 from matplotlib.path import Path
 
-from plts_toolkit.core.algebra import Chain, Lattice, TwistStructure, pair_str
+from plts_toolkit.core.algebra import Chain, Lattice, PrimeFilter, ThresholdFilter, TwistFilter, TwistStructure, pair_str
 from plts_toolkit.core.institution import FilteredModel, Frame, FrameMorphism, Model, ModelMorphism
 from plts_toolkit.core.latex import tex_element, tex_name, tex_pair
 
@@ -46,8 +46,11 @@ def mt_element(e: str) -> str:
 
 
 NODE_SIZE = 2200
+NODE_COLOR = "#A0CBE2"
+FILTER_COLOR = "#FFB74D"     # elements of the chosen filter
+FILTER_EDGE = "#E65100"
 EDGE_COLOR = "#555555"
-MAX_DRAWN_STATES = 150  # larger structures are drawn around the initial state
+MAX_DRAWN_STATES = 150  # larger structures are drawn around the initial state (or the first state)
 
 
 # ------------------------------------------------------------------ Hasse
@@ -77,7 +80,23 @@ def _hasse_layout(nodes: Sequence[Hashable], covers: Sequence[Tuple[Hashable, Ha
     return {n: (x[n], rank[n]) for n in nodes}
 
 
-def hasse_figure(obj) -> Figure:
+def _filter_test(obj, flt):
+    """Membership in the chosen filter, for elements of `obj`. On a twist structure a prime filter F of its
+    lattice stands for the designated set F × A, like the twist filter it induces."""
+    if flt is None:
+        return None
+    if isinstance(obj, TwistStructure) and isinstance(flt, PrimeFilter):
+        return lambda p: p[0] in flt
+    return lambda x: x in flt
+
+
+def _title(base: str, flt) -> str:
+    return f"{base}, filter {flt.name}" if flt is not None else base
+
+
+def hasse_figure(obj, flt=None) -> Figure:
+    """Hasse diagram; the elements of the filter `flt` (a prime filter, or on a twist structure also a
+    twist filter) are painted in a second colour."""
     if isinstance(obj, Lattice):
         nodes, covers, label, plain = list(obj.elements), obj.covers(), mt_element, str
         title = f"Lattice {obj.name}"
@@ -94,9 +113,15 @@ def hasse_figure(obj) -> Figure:
     labels = {n: label(n) for n in nodes}
     size = 900 + 220 * max(len(plain(n)) for n in nodes)
     nx.draw_networkx_edges(G, pos, ax=ax, arrows=False, width=1.5, edge_color="gray")
-    nx.draw_networkx_nodes(G, pos, ax=ax, node_size=size, node_color="#A0CBE2", edgecolors="black")
+    inside = _filter_test(obj, flt)
+    marked = [n for n in nodes if inside and inside(n)]
+    rest = [n for n in nodes if n not in set(marked)]
+    nx.draw_networkx_nodes(G, pos, ax=ax, nodelist=rest, node_size=size, node_color=NODE_COLOR, edgecolors="black")
+    if marked:
+        nx.draw_networkx_nodes(G, pos, ax=ax, nodelist=marked, node_size=size, node_color=FILTER_COLOR,
+                               edgecolors=FILTER_EDGE, linewidths=2.5)
     nx.draw_networkx_labels(G, pos, ax=ax, labels=labels, font_size=10, font_weight="bold")
-    ax.set_title(title)
+    ax.set_title(_title(title, flt))
     ax.axis("off")
     fig.tight_layout()
     return fig
@@ -113,28 +138,57 @@ def _diamond(ax, corners, labels, fill: str) -> None:
         ax.text(x + dx, y + dy, text, ha=ha, va=va, fontsize=11, fontweight="bold")
 
 
-def continuum_figure(obj) -> Optional[Figure]:
+def _threshold(flt) -> Optional[Tuple[float, ThresholdFilter]]:
+    """(position of the bound in [0, 1], the threshold filter) for a threshold filter, or None."""
+    F = flt.lattice_filter if isinstance(flt, TwistFilter) else flt
+    if not isinstance(F, ThresholdFilter):
+        return None
+    L = F.lattice
+    try:
+        lo, hi = float(L.key(L.bottom)), float(L.key(L.top))
+        return (float(L.key(F.bound)) - lo) / (hi - lo), F
+    except (TypeError, ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
+def continuum_figure(obj, flt=None) -> Optional[Figure]:
     """Pictures of infinite structures: an interval is a segment, the twist structure over it is the
-    square A × A turned so that truth goes up."""
+    square A × A turned so that truth goes up. A threshold filter is painted in a second colour."""
     fig = Figure(figsize=(7, 7))
     ax = fig.add_subplot()
+    th = _threshold(flt) if flt is not None else None
     if isinstance(obj, Chain):
         ax.plot([0, 0], [0, 1], color="#0a5fc2", linewidth=6, solid_capstyle="round")
+        if th:
+            c, F = th
+            ax.plot([0, 0], [c, 1], color=FILTER_COLOR, linewidth=10, solid_capstyle="butt", zorder=2)
+            if 0.05 < c < 0.95:
+                ax.text(0.06, c, F.bound, va="center", fontsize=12, fontweight="bold", color=FILTER_EDGE)
         for y, text in ((0, obj.bottom), (1, obj.top)):
-            ax.plot([0], [y], "o", color="black", markersize=9)
+            ax.plot([0], [y], "o", color="black", markersize=9, zorder=4)
             ax.text(0.06, y, text, va="center", fontsize=12, fontweight="bold")
+        if th:  # the bound, on top: filled when it belongs to the filter
+            ax.plot([0], [th[0]], "o", markersize=15, markeredgewidth=3, zorder=5,
+                    markerfacecolor="white" if th[1].strict else FILTER_COLOR, markeredgecolor=FILTER_EDGE)
         ax.set_xlim(-0.5, 0.8)
         ax.set_ylim(-0.15, 1.15)
-        ax.set_title(f"Lattice {obj.name}")
+        ax.set_title(_title(f"Lattice {obj.name}", flt))
     elif isinstance(obj, TwistStructure) and isinstance(obj.lattice, Chain):
         L = obj.lattice
         b, t = L.bottom, L.top
         _diamond(ax, [(0, -1), (1, 0), (0, 1), (-1, 0)],
                  [mt_pair((b, t)), mt_pair((t, t)), mt_pair((t, b)), mt_pair((b, b))],
                  "#cfe2fb")
+        if th:  # designated: t ≥ c (or > c); (t, f) sits at x = t + f - 1, y = t - f
+            c = th[0]
+            ax.add_patch(Polygon([(c - 1, c), (0, 1), (1, 0), (c, c - 1)], closed=True, facecolor=FILTER_COLOR,
+                                 edgecolor=FILTER_EDGE, linewidth=2, alpha=0.75,
+                                 linestyle="--" if th[1].strict else "-", zorder=2))
+            ax.plot([c - 1, c], [c, c - 1], color=FILTER_EDGE, linewidth=5, solid_capstyle="round", zorder=3,
+                    linestyle=(0, (2, 1.5)) if th[1].strict else "-")  # the line t = c
         ax.set_xlim(-2.4, 2.4)
         ax.set_ylim(-1.3, 1.3)
-        ax.set_title(f"Twist structure {obj.name}")
+        ax.set_title(_title(f"Twist structure {obj.name}", flt))
     else:
         return None
     ax.set_aspect("equal")
@@ -176,13 +230,15 @@ def _draw_edges(ax, G, pos, edges: Dict[Tuple[str, str], List[str]], color: str 
 
 
 def visible_states(obj, limit: int = MAX_DRAWN_STATES) -> List:
-    """All states, or the `limit` states closest to the initial state (breadth-first, any action)."""
+    """All states, or the `limit` states closest to the initial state, or to the first state when there is
+    none (breadth-first, any action)."""
     if len(obj.worlds) <= limit:
         return list(obj.worlds)
     succ = defaultdict(list)
     for t in obj.transitions():
         succ[t[1]].append(t[2])
-    seen, queue = {obj.initial_world: None}, [obj.initial_world]
+    start = obj.initial_world or obj.worlds[0]
+    seen, queue = {start: None}, [start]
     for w in queue:
         for v in succ[w]:
             if v not in seen and len(seen) < limit:
@@ -236,7 +292,7 @@ def structure_figure(obj) -> Figure:
     G = nx.DiGraph()
     G.add_nodes_from(pos)
     _draw_edges(ax, G, pos, _structure_edges(obj, shown=shown))
-    init = obj.initial_world.short_name
+    init = obj.initial_world.short_name if obj.initial_world else None
     nx.draw_networkx_nodes(G, pos, ax=ax, node_size=NODE_SIZE, edgecolors="black", linewidths=1.5,
                            node_color=["#ff8a80" if n == init else "#99ccff" for n in G.nodes])
     nx.draw_networkx_labels(G, pos, ax=ax, font_size=10, font_weight="bold")
@@ -245,9 +301,11 @@ def structure_figure(obj) -> Figure:
             continue
         x, y = pos[n]
         ax.text(x, y - 0.17, note, ha="center", va="top", fontsize=8, color="#333333", zorder=4)
-    part = (f"\nshowing the {len(shown)} of {len(obj.worlds):,} states nearest the initial state"
+    nearest = "the initial state" if init else f"state {obj.worlds[0].name}"
+    part = (f"\nshowing the {len(shown)} of {len(obj.worlds):,} states nearest {nearest}"
             if len(shown) < len(obj.worlds) else "")
-    ax.set_title(f"{kind}: {obj.name}   (initial state in red){part}", fontsize=13, fontweight="bold")
+    red = "   (initial state in red)" if init else ""
+    ax.set_title(f"{kind}: {obj.name}{red}{part}", fontsize=13, fontweight="bold")
     ax.axis("off")
     ax.margins(0.12)
     fig.tight_layout()
@@ -279,7 +337,7 @@ def morphism_figure(h: FrameMorphism) -> Figure:
     ax.text(1.6, top, f"Target: {tgt.name}", ha="center", fontsize=11, fontweight="bold", color="darkorange")
     kind = "Model morphism" if isinstance(h, ModelMorphism) else "Frame morphism"
     cut = len(s_shown) < len(src.worlds) or len(t_shown) < len(tgt.worlds)
-    note = "\n(large structures: only states near the initial states are shown)" if cut else ""
+    note = "\n(large structures: only part of the states is shown)" if cut else ""
     ax.set_title(f"{kind}: {h.name}{note}", fontsize=13, fontweight="bold")
     ax.axis("off")
     ax.margins(0.1)
@@ -287,10 +345,15 @@ def morphism_figure(h: FrameMorphism) -> Figure:
     return fig
 
 
-def figure_for(obj) -> Optional[Figure]:
-    """The natural picture of an object, or None if it has none."""
+def figure_for(obj, flt=None) -> Optional[Figure]:
+    """The natural picture of an object, or None if it has none. For a lattice or twist structure, `flt`
+    is a filter on it whose elements are painted in a second colour; a filter is drawn on its structure."""
+    if isinstance(obj, PrimeFilter):
+        return figure_for(obj.lattice, obj)
+    if isinstance(obj, TwistFilter):
+        return figure_for(obj.twist_structure, obj)
     if isinstance(obj, (Lattice, TwistStructure)):
-        return hasse_figure(obj) if obj.is_finite else continuum_figure(obj)
+        return hasse_figure(obj, flt) if obj.is_finite else continuum_figure(obj, flt)
     if isinstance(obj, (Frame, Model, FilteredModel)):
         return structure_figure(obj)
     if isinstance(obj, FrameMorphism):

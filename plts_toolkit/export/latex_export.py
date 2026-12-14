@@ -337,12 +337,12 @@ def twist_filter_tex(F: TwistFilter) -> str:
 def signature_tex(S: Signature) -> str:
     props, acts = sorted(S.propositions), sorted(S.actions)
     out = _header("Signature", S.name)
-    out += _facts([("Propositions", f"{len(props)}"), ("Actions", f"{len(acts)}"),
-                   ("Notation", r"$\Sigma=(\mathrm{Prop},\mathrm{Act})$")])
+    out += _facts([("Actions", f"{len(acts)}"), ("Propositions", f"{len(props)}"),
+                   ("Notation", r"$\Sigma=(\mathrm{Act},\mathrm{Prop})$")])
     n = max(len(props), len(acts))
-    rows = [[_m(tex_name(props[i])) if i < len(props) else "", _m(tex_name(acts[i])) if i < len(acts) else ""]
+    rows = [[_m(tex_name(acts[i])) if i < len(acts) else "", _m(tex_name(props[i])) if i < len(props) else ""]
             for i in range(n)]
-    return out + _section("Symbols") + _table([r"$\mathrm{Prop}$", r"$\mathrm{Act}$"], rows, "ll")
+    return out + _section("Symbols") + _table([r"$\mathrm{Act}$", r"$\mathrm{Prop}$"], rows, "ll")
 
 
 def sigma_tex(s: SignatureMorphism) -> str:
@@ -351,8 +351,8 @@ def sigma_tex(s: SignatureMorphism) -> str:
                    ("Notation", r"$\sigma=(f,g):\Sigma\to\Sigma'$")])
     rows = [[_m(tex_name(p)), _m(r"\mapsto"), _m(tex_name(q))] for p, q in sorted(s.prop_map.items())]
     acts = [[_m(tex_name(a)), _m(r"\mapsto"), _m(tex_name(b))] for a, b in sorted(s.act_map.items())]
-    return (out + _section("Propositions") + _table([_m("p"), "", _m("f(p)")], rows, "rcl")
-            + _section("Actions") + _table([_m("a"), "", _m("g(a)")], acts, "rcl"))
+    return (out + _section("Actions") + _table([_m("a"), "", _m("g(a)")], acts, "rcl")
+            + _section("Propositions") + _table([_m("p"), "", _m("f(p)")], rows, "rcl"))
 
 
 # ------------------------------------------------------------------------ structures
@@ -378,7 +378,8 @@ def _origin(obj) -> List[Tuple[str, str]]:
 def _structure_facts(obj) -> List[Tuple[str, str]]:
     n_tr = sum(1 for _ in obj.transitions())
     return [("Signature", tex_text(obj.signature.name)),
-            ("States", f"{len(obj.worlds):,}, initial ${tex_name(obj.initial_world.name)}$"),
+            ("States", f"{len(obj.worlds):,}" + (f", initial ${tex_name(obj.initial_world.name)}$"
+                                                 if obj.initial_world else ", no initial state")),
             ("Actions", _names(sorted(obj.actions))),
             ("Transitions", f"{n_tr:,} with $R(w,a,v)\\neq(0,1)$")]
 
@@ -444,7 +445,7 @@ def morphism_tex(h: FrameMorphism) -> str:
     out = _header(kind, h.name) + _description(h)
     out += _facts([("From", tex_text(h.source.name)), ("To", tex_text(h.target.name)),
                    ("States mapped", f"{len(h.mapping):,}")])
-    conds = [r"$h$ is defined on every state", r"$h(w_0)=w'_0$",
+    conds = [r"$h$ is defined on every state"] + ([r"$h(w_0)=w'_0$"] if h.source.initial_world else []) + [
              r"$R(w,a,v)\tleq R'(h(w),a,h(v))$ for every $w,a,v$"]
     if is_model:
         conds.append(r"$V(w,p)\tleq V'(h(w),p)$ for every $w,p$")

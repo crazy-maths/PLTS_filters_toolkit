@@ -92,6 +92,21 @@ class MorphismTest(unittest.TestCase):
         self.assertIn("(init)", cm.exception.errors[0])
         FrameMorphism("id", F, F, {w.name: w.name for w in F.worlds})
 
+    def test_initial_state_is_optional(self):
+        M = sample_model()
+        F = M.frame
+        plain = Frame("P", F.signature, F.twist_structure, [World(w.name) for w in F.worlds], None,
+                      [(a, w.name, v.name, wt) for a, w, v, wt in F.transitions()])
+        self.assertIsNone(plain.initial_world)
+        ident = {w.name: w.name for w in F.worlds}
+        FrameMorphism("to_pointed", plain, F, ident)  # no initial state in the source: no (init) condition
+        with self.assertRaises(ValidationError) as cm:  # the source's initial state must go somewhere initial
+            FrameMorphism("from_pointed", F, plain, ident)
+        self.assertEqual(len(cm.exception.errors), 1)
+        self.assertIn("(init)", cm.exception.errors[0])
+        N = Model("N", plain, {"w0": {"p": ("1", "0")}})
+        self.assertEqual(evaluate(parse("p"), N, "w0"), ("1", "0"))
+
     def test_partial_mapping(self):
         M = sample_model()
         with self.assertRaises(ValidationError):

@@ -46,6 +46,17 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(R.value("w2", "x"), self.M.value("w2", "q"))
         self.assertTrue(fresh.get("filtered_model", "FM").holds("w0", "p"))
 
+    def test_frame_without_initial_state_round_trip(self):
+        from plts_toolkit.core.institution import Frame, World
+        F = self.M.frame
+        self.repo.add(Frame("NoInit", F.signature, F.twist_structure, [World(w.name) for w in F.worlds], None,
+                            [(a, w.name, v.name, wt) for a, w, v, wt in F.transitions()]))
+        fresh = Repository(self.dir.name)
+        fresh.load()
+        G = fresh.get("frame", "NoInit")
+        self.assertIsNone(G.initial_world)
+        self.assertEqual(sorted(map(str, G.transitions())), sorted(map(str, F.transitions())))
+
     def test_delete_is_blocked_by_dependents(self):
         with self.assertRaises(RepositoryError) as cm:
             self.repo.remove("model", "M")

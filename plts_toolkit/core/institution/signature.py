@@ -1,4 +1,4 @@
-"""Signatures Σ = (Prop, Act) and signature morphisms σ = (f, g)."""
+"""Signatures Σ = (Act, Prop) and signature morphisms σ = (f, g)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def identifier_error(kind: str, s: str) -> Optional[str]:
 
 
 class Signature:
-    """Σ = (Prop, Act): a set of propositions and a set of actions."""
+    """Σ = (Act, Prop): a set of actions and a set of propositions."""
 
     def __init__(self, name: str, propositions: Iterable[str], actions: Iterable[str]):
         self.name = name

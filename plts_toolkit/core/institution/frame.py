@@ -31,9 +31,10 @@ Transition = Tuple[str, WorldRef, WorldRef, Pair]
 
 
 class Frame:
-    """Weighted frame over a signature Σ = (Prop, Act) and the twist structure A² of a lattice A:
+    """Weighted frame over a signature Σ = (Act, Prop) and the twist structure A² of a lattice A:
 
-        F = (W, w0, R)   with W non-empty and R : W × Act × W → A²   (Definition 2, plus an initial state)
+        F = (W, w0, R)   with W non-empty and R : W × Act × W → A²   (Definition 2, plus an optional
+                         initial state w0: `initial_world` is None when there is none)
 
     A transition that is not given has the value (0, 1) (the bottom of A²); such weights are not stored.
     """
@@ -44,7 +45,7 @@ class Frame:
         signature: Signature,
         twist_structure: TwistStructure,
         worlds: Iterable[World],
-        initial_world: WorldRef,
+        initial_world: Optional[WorldRef] = None,
         transitions: Iterable[Transition] = (),
         description: str = "",
     ):
@@ -68,7 +69,7 @@ class Frame:
             errors.append("A frame needs at least one state.")
         raise_if(errors)
 
-        self.initial_world: World = self.world(initial_world)
+        self.initial_world: Optional[World] = None if initial_world in (None, "") else self.world(initial_world)
         self._rel: Dict[str, Dict[World, Dict[World, Pair]]] = {a: {} for a in signature.actions}
         for act, src, tgt, weight in transitions:
             self.set_weight(act, src, tgt, weight)
