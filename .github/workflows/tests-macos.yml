@@ -1,0 +1,48 @@
+# The tests on macOS, kept apart from tests.yml: GitHub has few macOS machines and cancels jobs that
+# wait too long for one, so a missing machine shows up here and never turns the main Tests run red.
+# A cancelled run here is not a test failure: re-run it from the Actions tab.
+name: Tests (macOS)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_QPA_PLATFORM: offscreen                                # no display on the runners
+  QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox --disable-gpu
+  PYTHONIOENCODING: utf-8
+  PLTS_TOOLKIT_HOME: ${{ github.workspace }}/.plts-home     # keep test runs out of the user folder
+
+jobs:
+  tests:
+    name: macos-latest · Python ${{ matrix.python }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]   # the oldest and newest supported Python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install the package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: The application imports and the examples load
+        run: >
+          python -c "import plts_toolkit.app; from plts_toolkit.config.config import EXAMPLES_DIR;
+          from plts_toolkit.persistence import Repository; r = Repository(EXAMPLES_DIR);
+          assert r.load() == [] and r.validate_all() == []; print('ok')"

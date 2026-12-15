@@ -327,7 +327,7 @@ python -m PyInstaller --noconfirm packaging/plts_toolkit.spec  # this system's r
 
 - The tests need no display when `QT_QPA_PLATFORM=offscreen` is set, and `PLTS_TOOLKIT_HOME=<some folder>` keeps them away from your own user folder.
 - The ready-made programs were built with PyInstaller 6.22.3 (`pyinstaller>=6.10` is required).
-- **Tests on GitHub** (`.github/workflows/tests.yml`): every push and pull request runs the tests on Windows and Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with Python 3.11 and 3.14 (GitHub has few macOS machines, and jobs waiting too long for one are cancelled). The same workflow checks that the package contains KaTeX and the examples, and compiles every kind of LaTeX report with TeX Live.
+- **Tests on GitHub** (`.github/workflows/tests.yml`): every push and pull request runs the tests on Windows and Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with Python 3.11 and 3.14 in a separate workflow (`tests-macos.yml`): GitHub has few macOS machines and cancels jobs that wait too long for one, so a missing machine never turns the main *Tests* run red. The same workflow checks that the package contains KaTeX and the examples, and compiles every kind of LaTeX report with TeX Live.
 - **Releases** (`.github/workflows/release.yml`): pushing a tag such as `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`) builds the programs for Windows, macOS and Linux and attaches them to a GitHub release. *Actions → Release → Run workflow* builds them without releasing. The version number is in `plts_toolkit/__init__.py`.
 
 ## License

@@ -1,4 +1,4 @@
-# Runs the tests on Windows, macOS and Linux for every push and pull request, checks that the
+# Runs the tests on Windows and Linux for every push and pull request (macOS: tests-macos.yml), checks that the
 # package installs with pip, and compiles the LaTeX reports with a real TeX installation.
 name: Tests
 
@@ -23,12 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13", "3.14"]
-        # GitHub has few macOS machines, so macOS tests only the oldest and newest Python
-        exclude:
-          - { os: macos-latest, python: "3.12" }
-          - { os: macos-latest, python: "3.13" }
     steps:
       - uses: actions/checkout@v4
 
