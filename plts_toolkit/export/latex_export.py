@@ -363,7 +363,7 @@ def _transitions_table(obj, weighted: bool = True) -> str:
         return "{\\small\\color{muted} No transitions: every weight is $(0,1)$.}\n"
     rows = [[_m(tex_name(t[1].name)), _m(tex_name(t[0])), _m(tex_name(t[2].name))]
             + ([_m(tex_pair(t[3]))] if weighted else []) for t in items]
-    head = [_m("w"), _m("a"), _m("v")] + ([_m(r"R(w,a,v)")] if weighted else [])
+    head = [_m("w"), _m("a"), _m("v")] + ([_m(r"R_a(w,v)")] if weighted else [])
     return _table(head, rows, "lll" + ("c" if weighted else ""))
 
 
@@ -371,7 +371,7 @@ def _origin(obj) -> List[Tuple[str, str]]:
     o = getattr(obj, "origin", None)
     if isinstance(o, ReductOrigin):
         return [("Reduct of", f"{tex_text(o.source.name)} along {tex_text(o.sigma.name)} $=(f,g)$: "
-                              r"$R(w,a,v)=R'(w,g(a),v)$, $V(w,p)=V'(w,f(p))$")]
+                              r"$R_a(w,v)=R'_{g(a)}(w,v)$, $V(w,p)=V'(w,f(p))$")]
     return []
 
 
@@ -381,13 +381,13 @@ def _structure_facts(obj) -> List[Tuple[str, str]]:
             ("States", f"{len(obj.worlds):,}" + (f", initial ${tex_name(obj.initial_world.name)}$"
                                                  if obj.initial_world else ", no initial state")),
             ("Actions", _names(sorted(obj.actions))),
-            ("Transitions", f"{n_tr:,} with $R(w,a,v)\\neq(0,1)$")]
+            ("Transitions", f"{n_tr:,} with $R_a(w,v)\\neq(0,1)$")]
 
 
 def frame_tex(F: Frame, diagram: bool = True, tables: bool = True) -> str:
     out = _header("Frame", F.name) + _description(F)
     out += _facts(_structure_facts(F) + [("Twist structure", tex_text(F.twist_structure.name))] + _origin(F))
-    out += r"A frame is $(W,w_0,R)$ with $R:W\times\mathrm{Act}\times W\to A^2$; a weight $(0,1)$ means no transition." + "\n"
+    out += r"A frame is $(W,w_0,R)$ with $R_a:W\times W\to A^2$ for each $a\in\mathrm{Act}$; a weight $(0,1)$ means no transition." + "\n"
     if diagram:
         out += _figure("Diagram", _graph_tikz(F, True) if len(F.worlds) <= MAX_TIKZ_STATES
                        else _too_big(len(F.worlds)))
@@ -403,7 +403,7 @@ def model_tex(M: Model, diagram: bool = True, tables: bool = True) -> str:
     out += _facts(frame + _structure_facts(M)
                   + [("Propositions", _names(sorted(M.propositions))), ("Twist structure", tex_text(T.name))]
                   + _origin(M))
-    out += (r"A PLTS is $(W,R,V)$ with $R:W\times\mathrm{Act}\times W\to A^2$ and "
+    out += (r"A PLTS is $(W,R,V)$ with $R_a:W\times W\to A^2$ ($a\in\mathrm{Act}$) and "
             r"$V:W\times\mathrm{Prop}\to A^2$; values not listed are $(0,1)$." + "\n")
     if diagram:
         out += _figure("Diagram", _graph_tikz(M, True) if len(M.worlds) <= MAX_TIKZ_STATES
@@ -422,7 +422,7 @@ def filtered_model_tex(FM: FilteredModel, diagram: bool = True, tables: bool = T
     out = _header("Filtered model", FM.name) + _description(FM)
     out += _facts([("PLTS", tex_text(FM.model.name)), ("Twist filter", tex_text(FM.twist_filter.name))]
                   + _structure_facts(FM)[1:])
-    out += (r"The crisp model keeps what is designated: $(w,a,v)$ is a transition iff $R(w,a,v)\in F\times A$, "
+    out += (r"The crisp model keeps what is designated: $(w,a,v)$ is a transition iff $R_a(w,v)\in F\times A$, "
             r"and $p$ holds at $w$ iff $V(w,p)\in F\times A$." + "\n")
 
     def note(w: World) -> str:
@@ -446,7 +446,7 @@ def morphism_tex(h: FrameMorphism) -> str:
     out += _facts([("From", tex_text(h.source.name)), ("To", tex_text(h.target.name)),
                    ("States mapped", f"{len(h.mapping):,}")])
     conds = [r"$h$ is defined on every state"] + ([r"$h(w_0)=w'_0$"] if h.source.initial_world else []) + [
-             r"$R(w,a,v)\tleq R'(h(w),a,h(v))$ for every $w,a,v$"]
+             r"$R_a(w,v)\tleq R'_a(h(w),h(v))$ for every $w,a,v$"]
     if is_model:
         conds.append(r"$V(w,p)\tleq V'(h(w),p)$ for every $w,p$")
     out += _section("Conditions (all checked)")

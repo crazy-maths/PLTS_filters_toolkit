@@ -1,10 +1,10 @@
 """How a value (w ⊨ φ) is computed: the subformulas of φ at w, the rule of Definition 3 used at each
 step, and for ⟨a⟩ and [a] the successors that take part:
 
-    (w ⊨ ⟨a⟩ψ) = ⩏_v R(w, a, v) ⊙ (v ⊨ ψ)          the terms R(w, a, v) ⊙ (v ⊨ ψ), and which give the join
-    (w ⊨ [a]ψ) = ⫽⩏_v R(w, a, v) ⊙ ⫽(v ⊨ ψ)         ([a]ψ = ¬⟨a⟩¬ψ)
+    (w ⊨ ⟨a⟩ψ) = ⩏_v R_a(w, v) ⊙ (v ⊨ ψ)          the terms R_a(w, v) ⊙ (v ⊨ ψ), and which give the join
+    (w ⊨ [a]ψ) = ⫽⩏_v R_a(w, v) ⊙ ⫽(v ⊨ ψ)         ([a]ψ = ¬⟨a⟩¬ψ)
 
-Only successors with R(w, a, v) ≠ (0, 1) take part ((0, 1) ⊙ x = (0, 1), the unit of ⩏). The tree
+Only successors with R_a(w, v) ≠ (0, 1) take part ((0, 1) ⊙ x = (0, 1), the unit of ⩏). The tree
 stays at the state w; the value of ψ at a successor v can be explained in turn.
 """
 
@@ -24,7 +24,7 @@ MAX_SUCCESSORS = 200   # rows listed for one modal step
 
 @dataclass
 class Term:
-    """One successor in a modal step: R(w, a, v), the argument at v (negated for [a]) and their ⊙."""
+    """One successor in a modal step: R_a(w, v), the argument at v (negated for [a]) and their ⊙."""
     state: World
     weight: Pair
     argument: Pair
@@ -80,8 +80,8 @@ def _step(f: Formula, w: World, M: Model, ev: _Evaluator, limit: int) -> Step:
         join = T.join_all(t.product for t in terms)
         for t in terms:
             t.gives_join = t.product == join
-        rule = (r"\tneg \tbigjoin_v R(w,a,v) \odot \tneg(v \pmodels \psi)" if box
-                else r"\tbigjoin_v R(w,a,v) \odot (v \pmodels \psi)")
+        rule = (r"\tneg \tbigjoin_v R_a(w,v) \odot \tneg(v \pmodels \psi)" if box
+                else r"\tbigjoin_v R_a(w,v) \odot (v \pmodels \psi)")
         return Step(f, w, value, rule, terms=terms[:limit], more_terms=max(0, len(terms) - limit), join=join,
                     argument=f.arg)
     raise TypeError(f"Unknown formula node {f!r}.")

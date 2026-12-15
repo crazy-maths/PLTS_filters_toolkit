@@ -96,7 +96,7 @@ class Model:
 class FilteredModel:
     """Crisp model M_F induced by a model M and a twist filter F (same lattice):
 
-        (w, a, v) is a transition   iff  R(w, a, v) ∈ F
+        (w, a, v) is a transition   iff  R_a(w, v) ∈ F
         p holds at w                iff  V(w, p) ∈ F
 
     It is computed from M on demand, so it always reflects the current M.

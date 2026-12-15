@@ -206,7 +206,7 @@ def _transitions(obj, weighted: bool = True) -> str:
     rows = [[cells.name(t[1].short_name), cells.name(t[0]), cells.name(t[2].short_name)]
             + ([cells.pair(t[3])] if weighted else []) for t in items]
     rows, more = _limit(rows, "transitions")
-    head = [M("w"), M("a"), M("v")] + ([M("R(w,a,v)")] if weighted else [])
+    head = [M("w"), M("a"), M("v")] + ([M("R_a(w,v)")] if weighted else [])
     return _table(head, rows) + more
 
 
@@ -316,7 +316,7 @@ _KIND_NAMES = {"Const": "constant", "Atom": "valuation", "Not": "negation", "And
 
 def explanation_html(step, depth: int = 0) -> str:
     """The steps of Definition 3 at one state, as a tree: each subformula, its value and the rule; for
-    ⟨a⟩ and [a] the terms R(w, a, v) ⊙ (v ⊨ ψ) of the join (the states are links that explain ψ there)."""
+    ⟨a⟩ and [a] the terms R_a(w, v) ⊙ (v ⊨ ψ) of the join (the states are links that explain ψ there)."""
     w = tex_name(step.world.name)
     head = (M(f"({w} \\pmodels {step.formula.to_latex()})") + " = " + M(tex_pair(step.value))
             + f" <span class='muted small'>{_KIND_NAMES.get(type(step.formula).__name__, '')}: </span>"
@@ -330,7 +330,7 @@ def explanation_html(step, depth: int = 0) -> str:
                        + M(r"\bot = " + tex_pair(step.join)) + ("; its negation is " + M(tex_pair(step.value))
                                                                    if box else "") + ".</span>")
         else:
-            head_row = [M("v"), M("R(w,a,v)"), M((r"\tneg" if box else "") + r"(v \pmodels \psi)"), M(r"R \odot \ldots"), ""]
+            head_row = [M("v"), M("R_a(w,v)"), M((r"\tneg" if box else "") + r"(v \pmodels \psi)"), M(r"R \odot \ldots"), ""]
             rows = []
             for t in step.terms:
                 link = f"<a href='{explain_link(t.state.name, str(arg))}' title='Explain ψ at this state'>" \
@@ -515,7 +515,7 @@ def render(kind: str, obj: Any, colors: Colors) -> str:
 LEGEND = [  # button, what to type, name, meaning
     (r"\Box", "[a]", "Box", r"[a]\varphi = \neg\langle a\rangle\neg\varphi"),
     (r"\Diamond", "&lt;a&gt;", "Diamond", r"(w \pmodels \langle a\rangle\varphi) = "
-                                          r"\tbigjoin_{v \in W} R(w,a,v) \odot (v \pmodels \varphi)"),
+                                          r"\tbigjoin_{v \in W} R_a(w,v) \odot (v \pmodels \varphi)"),
     (r"\neg", "~", "Negation", r"(w \pmodels \neg\varphi) = \tneg(w \pmodels \varphi)"),
     (r"\limp", "-&gt;", "Implication", r"\varphi \limp \psi = \neg(\varphi \wedge \neg\psi)"),
     (r"\liff", "&lt;-&gt;", "Equivalence", r"\varphi \liff \psi = (\varphi \limp \psi) \wedge (\psi \limp \varphi)"),
@@ -553,14 +553,14 @@ DEFINITIONS = r"""
     \(\tneg\) is an involution reversing \(\tleq\).</p>
     <h3>PLTS (Definition 2)</h3>
     <p>An \((A, \mathrm{Act}, \mathrm{Prop})\)-PLTS is \((W, R, V)\) with \(W\) non-empty,
-    \(R : W \times \mathrm{Act} \times W \to A^2\) and \(V : W \times \mathrm{Prop} \to A^2\); anything not given is
+    \(R_a : W \times W \to A^2\) for each \(a \in \mathrm{Act}\) and \(V : W \times \mathrm{Prop} \to A^2\); anything not given is
     \((0, 1)\).</p>
     <h3>Satisfaction (Definition 3 and (1))</h3>
     <p>\(\pmodels\) is the paraconsistent satisfaction of a PLTS (its values are in \(A^2\)); \(\models\) is
     reserved for the classical satisfaction of an LTS.</p>
     \[(w \pmodels \bot) = (0,1) \qquad (w \pmodels p) = V(w,p) \qquad (w \pmodels \neg\varphi) = \tneg(w \pmodels \varphi)\]
     \[(w \pmodels \varphi \wedge \varphi') = (w \pmodels \varphi) \tmeet (w \pmodels \varphi') \qquad
-      (w \pmodels \langle a\rangle\varphi) = \tbigjoin_{v \in W} \big(R(w,a,v) \odot (v \pmodels \varphi)\big)\]
+      (w \pmodels \langle a\rangle\varphi) = \tbigjoin_{v \in W} \big(R_a(w,v) \odot (v \pmodels \varphi)\big)\]
     \[(M \pmodels \varphi) = \tbigmeet_{w \in W} (w \pmodels \varphi)\]
     <p>Abbreviations: \(\top = \neg\bot\), \(\varphi \vee \varphi' = \neg(\neg\varphi \wedge \neg\varphi')\),
     \(\varphi \limp \varphi' = \neg(\varphi \wedge \neg\varphi')\),
@@ -577,10 +577,10 @@ DEFINITIONS = r"""
           \(F \times A\). It is evaluated with the classical satisfaction \(\models\) (choose it in the
           Satisfaction panel): \(w \models p\) iff \(V(w,p) \in F \times A\); \(\neg\), \(\wedge\) as usual;
           \(w \models \langle a\rangle\varphi\) iff \(v \models \varphi\) for some \(v\) with
-          \(R(w,a,v) \in F \times A\); \(M_F \models \varphi\) iff \(w \models \varphi\) for every \(w\).</li>
-      <li><b>Reduct</b> \(M'|_\sigma\): \(R(w,a,v) = R'(w,g(a),v)\), \(V(w,p) = V'(w, f(p))\), and
+          \(R_a(w,v) \in F \times A\); \(M_F \models \varphi\) iff \(w \models \varphi\) for every \(w\).</li>
+      <li><b>Reduct</b> \(M'|_\sigma\): \(R_a(w,v) = R'_{g(a)}(w,v)\), \(V(w,p) = V'(w, f(p))\), and
           \((M'|_\sigma \pmodels \varphi) = (M' \pmodels \sigma(\varphi))\).</li>
-      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\) when \(F\) has an initial state, \(R(w,a,v) \tleq R'(h(w),a,h(v))\);
+      <li><b>Frame morphism</b> \(h\): total, \(h(w_0) = w'_0\) when \(F\) has an initial state, \(R_a(w,v) \tleq R'_a(h(w),h(v))\);
           a <b>model morphism</b> also has \(V(w,p) \tleq V'(h(w), p)\).</li>
     </ul>"""
 

@@ -33,7 +33,7 @@ Transition = Tuple[str, WorldRef, WorldRef, Pair]
 class Frame:
     """Weighted frame over a signature Σ = (Act, Prop) and the twist structure A² of a lattice A:
 
-        F = (W, w0, R)   with W non-empty and R : W × Act × W → A²   (Definition 2, plus an optional
+        F = (W, w0, R)   with W non-empty and R_a : W × W → A² for each a ∈ Act   (Definition 2, plus an optional
                          initial state w0: `initial_world` is None when there is none)
 
     A transition that is not given has the value (0, 1) (the bottom of A²); such weights are not stored.
@@ -116,7 +116,7 @@ class Frame:
             row[v] = weight
 
     def successors(self, act: str, src: WorldRef) -> Mapping[World, Pair]:
-        """Targets v with R(src, a, v) ≠ bottom, with their weights."""
+        """Targets v with R_a(src, v) ≠ bottom, with their weights."""
         return dict(self._rel[self._action(act)].get(self.world(src), {}))
 
     def transitions(self, act: Optional[str] = None) -> Iterator[Tuple[str, World, World, Pair]]:

@@ -160,7 +160,7 @@ class FastEvaluator:
         return r
 
     def _diamond(self, action: str, arg: List[int]) -> List[int]:
-        """(w ⊨ ⟨a⟩ψ) = ⊔_v R(w, a, v) ⊙ (v ⊨ ψ), for every w."""
+        """(w ⊨ ⟨a⟩ψ) = ⊔_v R_a(w, v) ⊙ (v ⊨ ψ), for every w."""
         join, prod, bottom = self.c.join, self.c.product, self.c.bottom
         rows = self._succ[action]
         out = [bottom] * self.n

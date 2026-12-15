@@ -123,7 +123,7 @@ class TransitionStore:
 
 
 class TransitionsModel(_Table):
-    headers = ["Source w", "Action a", "Target v", "Weight R(w, a, v)"]
+    headers = ["Source w", "Action a", "Target v", "Weight R_a(w, v)"]
     KEY_INDEX = (1, 0, 2)   # column -> position in the key (action, source, target)
 
     def __init__(self, store: TransitionStore, twist: Callable[[], TwistStructure], order: Callable[[], Dict[str, int]]):
@@ -164,7 +164,7 @@ class TransitionsModel(_Table):
 
 
 class MatrixModel(_Table):
-    """R(row, a, column) for one action a."""
+    """R_a(row, column) for one action a."""
 
     def __init__(self, store: TransitionStore, twist: Callable[[], TwistStructure], states: Callable[[], List[str]]):
         super().__init__()
@@ -200,7 +200,7 @@ class MatrixModel(_Table):
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return Qt.AlignmentFlag.AlignCenter
         if role == Qt.ItemDataRole.ToolTipRole:
-            return f"R({key[1]}, {key[0]}, {key[2]}) = {pair_str(w) if w else 'bottom (no transition)'}"
+            return f"R_{key[0]}({key[1]}, {key[2]}) = {pair_str(w) if w else 'bottom (no transition)'}"
         return None
 
     def flags(self, index):

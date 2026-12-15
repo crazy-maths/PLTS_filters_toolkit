@@ -6,8 +6,8 @@ M_F = (W, R_F, V_F) keeps the transitions and propositions whose value is in the
     w ⊨ p            iff  V(w, p) ∈ F × A
     w ⊨ ¬φ           iff  not w ⊨ φ
     w ⊨ φ ∧ ψ        iff  w ⊨ φ and w ⊨ ψ          (∨, ▷, ▷◁ classically: φ ▷ ψ = ¬(φ ∧ ¬ψ))
-    w ⊨ ⟨a⟩φ         iff  some v with R(w, a, v) ∈ F × A has v ⊨ φ
-    w ⊨ [a]φ         iff  every v with R(w, a, v) ∈ F × A has v ⊨ φ
+    w ⊨ ⟨a⟩φ         iff  some v with R_a(w, v) ∈ F × A has v ⊨ φ
+    w ⊨ [a]φ         iff  every v with R_a(w, v) ∈ F × A has v ⊨ φ
     M_F ⊨ φ          iff  w ⊨ φ for every state w
 
 The extension ⟦φ⟧ = {w : w ⊨ φ} is computed bottom-up as a set of states, one pass over the transitions per

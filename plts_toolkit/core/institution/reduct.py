@@ -1,7 +1,7 @@
 """Reduct functors along a signature morphism σ : Σ → Σ'.
 
-    Frm(σ) : Frm(Σ') → Frm(Σ)     (F'|σ)  R(w, a, v) = R'(w, σ(a), v)
-    Mod(σ) : Mod(Σ') → Mod(Σ)     (M'|σ)  R(w, a, v) = R'(w, σ(a), v),  V(w, p) = V'(w, σ(p))
+    Frm(σ) : Frm(Σ') → Frm(Σ)     (F'|σ)  R_a(w, v) = R'_σ(a)(w, v)
+    Mod(σ) : Mod(Σ') → Mod(Σ)     (M'|σ)  R_a(w, v) = R'_σ(a)(w, v),  V(w, p) = V'(w, σ(p))
 
 States, initial state and twist structure are unchanged.
 """

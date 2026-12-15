@@ -4,12 +4,12 @@
     (w ⊨ p)        = V(w, p)
     (w ⊨ ¬φ)       = ~(w ⊨ φ)
     (w ⊨ φ ∧ φ')   = (w ⊨ φ) ⊓ (w ⊨ φ')           (⊓ of the twist structure)
-    (w ⊨ ⟨a⟩φ)     = ⊔_{v ∈ W} R(w, a, v) ⊙ (v ⊨ φ)
+    (w ⊨ ⟨a⟩φ)     = ⊔_{v ∈ W} R_a(w, v) ⊙ (v ⊨ φ)
     φ ∨ φ' = ¬(¬φ ∧ ¬φ'),   φ ▷ φ' = ¬(φ ∧ ¬φ'),   φ ▷◁ φ' = (φ ▷ φ') ∧ (φ' ▷ φ),   [a]φ = ¬⟨a⟩¬φ
     (M ⊨ φ)        = ⊓_{w ∈ W} (w ⊨ φ)
 
 In the formula syntax: ~ ¬, & ∧, | ∨, -> ▷, <-> ▷◁, <a> ⟨a⟩, [a], 0 ⊥, 1 ⊤.
-⟨a⟩ ranges over the successors with R(w, a, v) ≠ (0, 1) only: (0, 1) ⊙ x = (0, 1), the unit of ⊔,
+⟨a⟩ ranges over the successors with R_a(w, v) ≠ (0, 1) only: (0, 1) ⊙ x = (0, 1), the unit of ⊔,
 so the other states do not change the join.
 Toolkit extension: M ⊨_F φ at w iff (w ⊨ φ) ∈ F for a twist filter F.
 """

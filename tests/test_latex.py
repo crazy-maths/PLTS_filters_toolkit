@@ -135,8 +135,8 @@ class ExportFolderTest(unittest.TestCase):
             self.assertEqual(sorted(os.listdir(root)), sorted(GROUPS))
 
     def test_relation_notation(self):
-        """Transitions are written R(w, a, v) everywhere, never with the action as an index."""
+        """Transitions are written R_a(w, v) everywhere, with the action as an index (as in the paper)."""
         M = sample_model()
         tex = export_object("model", M, diagram=False, tables=True, standalone=False)
-        self.assertIn("R(w,a,v)", tex)
-        self.assertNotIn("R_a", tex)
+        self.assertIn("R_a(w,v)", tex)
+        self.assertNotIn("R(w,a,v)", tex)

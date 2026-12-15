@@ -20,7 +20,7 @@ class FrameMorphism:
     """h : F → F'  such that
         (total)  h is defined on every state of F,
         (init)   h(w0) = w0'                     — whenever F has an initial state (F' must have one too),
-        (acc)    R(w, a, v) ≤t R'(h w, a, h v)   for every action a and states w, v.
+        (acc)    R_a(w, v) ≤t R'_a(h w, h v)   for every action a and states w, v.
     """
 
     def __init__(self, name: str, source: FrameLike, target: FrameLike,
@@ -63,8 +63,8 @@ class FrameMorphism:
             hw, hv = self.mapping[w], self.mapping[v]
             twt = tgt.weight(a, hw, hv)
             if not leq(wt, twt):
-                errors.append(f"(acc) R({w.name}, {a}, {v.name}) = {wt} ≰ "
-                              f"R'({hw.name}, {a}, {hv.name}) = {twt}.")
+                errors.append(f"(acc) R_{a}({w.name}, {v.name}) = {wt} ≰ "
+                              f"R'_{a}({hw.name}, {hv.name}) = {twt}.")
         errors += self._extra_errors()
         return errors
 
