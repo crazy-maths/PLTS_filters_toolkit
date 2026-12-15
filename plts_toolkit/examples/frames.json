@@ -102,6 +102,48 @@
         ["a", "PLTS_N_w0", "PLTS_N_w1", ["1", "1"]],
         ["a", "PLTS_N_w1", "PLTS_N_w2", ["1/2", "1/2"]]
       ]
+    },
+    {
+      "name": "PLTS Example M",
+      "description": "",
+      "signature": "Sign1",
+      "twist_structure": "Four",
+      "states": [
+        {"name": "s0", "short": "s0"},
+        {"name": "s1", "short": "s1"},
+        {"name": "s2", "short": "s2"}
+      ],
+      "initial_state": "s0",
+      "transitions": [
+        ["a", "s1", "s2", ["1", "0"]],
+        ["b", "s0", "s1", ["1", "1"]],
+        ["c", "s0", "s2", ["1", "1"]],
+        ["c", "s1", "s0", ["1", "0"]],
+        ["c", "s2", "s2", ["1", "0"]]
+      ]
+    },
+    {
+      "name": "PLTS Example M Prime",
+      "description": "",
+      "signature": "Sign1",
+      "twist_structure": "Four",
+      "states": [
+        {"name": "s0", "short": "s0"},
+        {"name": "s1", "short": "s1"},
+        {"name": "s2", "short": "s2"},
+        {"name": "s3", "short": "s3"}
+      ],
+      "initial_state": "s0",
+      "transitions": [
+        ["a", "s1", "s2", ["1", "0"]],
+        ["a", "s2", "s3", ["0", "0"]],
+        ["b", "s0", "s1", ["1", "0"]],
+        ["b", "s2", "s0", ["1", "1"]],
+        ["c", "s0", "s2", ["1", "0"]],
+        ["c", "s1", "s0", ["1", "0"]],
+        ["c", "s2", "s2", ["1", "0"]],
+        ["c", "s3", "s2", ["1", "1"]]
+      ]
     }
   ]
 }

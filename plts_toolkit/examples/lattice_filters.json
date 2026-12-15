@@ -11,6 +11,20 @@
       "name": "One_Half Three-Valued Algebra",
       "lattice": "Three-Valued Algebra",
       "elements": ["1", "1/2"]
+    },
+    {
+      "name": "Top Unit Interval",
+      "lattice": "Unit Interval",
+      "type": "threshold",
+      "bound": "1",
+      "strict": false
+    },
+    {
+      "name": "Half Filter",
+      "lattice": "Unit Interval",
+      "type": "threshold",
+      "bound": "0.5",
+      "strict": false
     }
   ]
 }

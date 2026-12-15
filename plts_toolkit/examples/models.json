@@ -39,6 +39,31 @@
         "PLTS_N_w2": {"p": ["1", "1/2"]},
         "PLTS_N_w1": {"p": ["0", "0"]}
       }
+    },
+    {
+      "name": "PLTS Example M",
+      "description": "",
+      "frame": "PLTS Example M",
+      "valuation": {
+        "s0": {"p": ["1", "1"], "q": ["1", "1"]},
+        "s1": {"p": ["0", "0"], "q": ["1", "1"]},
+        "s2": {"p": ["1", "0"]}
+      }
+    },
+    {
+      "name": "PLTS Example M Prime",
+      "description": "",
+      "frame": "PLTS Example M Prime",
+      "valuation": {
+        "s0": {"p": ["1", "0"], "q": ["1", "0"]},
+        "s1": {"p": ["1", "0"], "q": ["1", "0"]},
+        "s2": {"p": ["1", "0"], "q": ["1", "0"]},
+        "s3": {"p": ["1", "0"], "q": ["1", "0"]}
+      }
+    },
+    {
+      "name": "Reduct Example",
+      "reduct_of": {"model": "PLTS Example M", "signature_morphism": "Sign Morph Example"}
     }
   ]
 }

@@ -6,6 +6,7 @@
       "name": "Three-Valued Algebra",
       "elements": ["0", "1", "1/2"],
       "order": [["0", "1/2"], ["1/2", "1"]]
-    }
+    },
+    {"name": "Unit Interval", "type": "real_interval", "lower": "0", "upper": "1"}
   ]
 }

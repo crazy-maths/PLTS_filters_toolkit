@@ -1,1 +1,12 @@
-{"version": 2, "signature_morphisms": []}
+{
+  "version": 2,
+  "signature_morphisms": [
+    {
+      "name": "Sign Morph Example",
+      "source": "Sign2",
+      "target": "Sign1",
+      "propositions": {"p": "p", "q": "q"},
+      "actions": {"b": "b", "c": "c"}
+    }
+  ]
+}

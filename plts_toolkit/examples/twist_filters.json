@@ -15,6 +15,16 @@
       "name": "One_Half Three-Valued Algebra_twist_Nine",
       "twist_structure": "Nine",
       "lattice_filter": "One_Half Three-Valued Algebra"
+    },
+    {
+      "name": "Top Unit Interval_twist_Square",
+      "twist_structure": "Square",
+      "lattice_filter": "Top Unit Interval"
+    },
+    {
+      "name": "Half Filter_twist_Square",
+      "twist_structure": "Square",
+      "lattice_filter": "Half Filter"
     }
   ]
 }

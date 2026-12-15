@@ -13,6 +13,8 @@
       "propositions": ["profitable"],
       "actions": ["price_down", "price_up", "time_pass", "vol_spike"]
     },
-    {"name": "PLTS_N Paper", "propositions": ["p"], "actions": ["a"]}
+    {"name": "PLTS_N Paper", "propositions": ["p"], "actions": ["a"]},
+    {"name": "Sign1", "propositions": ["p", "q"], "actions": ["a", "b", "c"]},
+    {"name": "Sign2", "propositions": ["p", "q"], "actions": ["b", "c"]}
   ]
 }

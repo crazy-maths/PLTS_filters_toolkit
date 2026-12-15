@@ -1,1 +1,13 @@
-{"version": 2, "frame_morphisms": []}
+{
+  "version": 2,
+  "frame_morphisms": [
+    {
+      "name": "Morph Example",
+      "description": "",
+      "source": "PLTS Example M",
+      "target": "PLTS Example M Prime",
+      "preserve_initial": true,
+      "mapping": {"s0": "s0", "s1": "s1", "s2": "s2"}
+    }
+  ]
+}

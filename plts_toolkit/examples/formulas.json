@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "formulas": [
+    {
+      "name": "form_robot1",
+      "description": "",
+      "signature": "Robot",
+      "formula": "Obst -> [move]0"
+    },
+    {
+      "name": "form_robot2",
+      "description": "",
+      "signature": "Robot",
+      "formula": "<move>1 & Obst"
+    },
+    {
+      "name": "form_robot3",
+      "description": "",
+      "signature": "Robot",
+      "formula": "<move>Obst"
+    },
+    {
+      "name": "form_options1",
+      "description": "",
+      "signature": "Options Trading",
+      "formula": "[time_pass]<price_down>profitable"
+    },
+    {
+      "name": "form_options2",
+      "description": "",
+      "signature": "Options Trading",
+      "formula": "<time_pass>profitable"
+    }
+  ]
+}
