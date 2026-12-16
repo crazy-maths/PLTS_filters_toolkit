@@ -589,13 +589,10 @@ def definitions(c: Colors) -> str:
     return DEFINITIONS.replace("@TWIST@", TWIST_DEFINITION)
 
 
-WELCOME_STEPS = [  # (link, title, LaTeX or text under it)
-    ("new:lattice", "Lattice", r"\((A, \sqcap, \sqcup, \to)\)"),
-    ("new:twist_structure", "Twist structure", r"\(A \times A\)"),
-    ("new:lattice_filter", "Prime filter", r"\(F \subsetneq A\)"),
-    ("new:signature", "Signature", r"\((\mathrm{Act}, \mathrm{Prop})\)"),
-    ("new:frame", "Frame", r"\((W, w_0, R)\)"),
-    ("new:model", "PLTS model", r"\((W, R, V)\)"),
+WELCOME_STEPS = [  # (link, title)
+    ("new:lattice", "Lattice"), ("new:twist_structure", "Twist structure"),
+    ("new:lattice_filter", "Prime filter"), ("new:signature", "Signature"),
+    ("new:frame", "Frame"), ("new:model", "PLTS model"),
 ]
 WELCOME_MORE = [
     ("load:", "Load saved objects", "Ctrl+O"), ("calc:", "Algebra calculator", "Ctrl+K"),
@@ -606,7 +603,7 @@ WELCOME_MORE = [
 def welcome(c: Colors) -> str:
     """A start page: the order in which objects are built, as cards; each card opens its editor."""
     steps = "<span class='arrow'>→</span>".join(
-        f"<a class='tile' href='{href}'><b>{title}</b><span class='sub'>{sub}</span></a>" for href, title, sub in WELCOME_STEPS)
+        f"<a class='tile' href='{href}'><b>{title}</b></a>" for href, title in WELCOME_STEPS)
     more = "".join(f"<a class='tile small' href='{href}'><b>{title}</b><span class='sub'>{keys(sub)}</span></a>"
                    for href, title, sub in WELCOME_MORE)
     return (f"<h2>PLTS Toolkit</h2><p class='muted'>Paraconsistent labelled transition systems over twist "
